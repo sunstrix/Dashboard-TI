@@ -1,9 +1,9 @@
-# 💻 Dashboard de Inventário de TI — Grupo NSF
+# 🖥️ Dashboard de Inventário de TI — CP Fani
 
-> Painel de controle interativo para o **inventário de hardware, periféricos, celulares e garantias** de toda a rede do **Grupo NSF**.
-> O dashboard lê os snapshots gerados pelo script de coleta (**CPFANI Hardware Snapshot**), consolida tudo em um inventário unificado e entrega visualizações em tempo real para decisões rápidas de upgrade, suporte remoto e manutenção preventiva.
+> Painel de controle interativo para o **inventário de hardware, periféricos, suporte remoto e saúde do parque** de toda a rede da **CP Fani**.
+> O dashboard lê os snapshots gerados pelo script de coleta (**Setup_CPFANI v6.5.0+**), consolida tudo em um inventário unificado e entrega visualizações em tempo real para decisões rápidas de upgrade, suporte remoto e manutenção preventiva.
 
-![Versão](https://img.shields.io/badge/versão-2.0.0-05BFDB) ![Status](https://img.shields.io/badge/status-produção-2ea043) ![Streamlit](https://img.shields.io/badge/Streamlit-1.62-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
+![Versão](https://img.shields.io/badge/versão-3.0.0-2563EB) ![Status](https://img.shields.io/badge/status-produção-10B981) ![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
 
 ---
 
@@ -17,10 +17,10 @@
 - [⚙️ Configuração (.env)](#-configuração-env)
 - [▶️ Como Executar](#-como-executar)
 - [📂 Estrutura do Projeto](#-estrutura-do-projeto)
-- [📄 Formato do Snapshot](#-formato-do-snapshot)
+- [📄 Formato do Snapshot (v6.5.0)](#-formato-do-snapshot-v650)
 - [🔁 Regra de Deduplicação](#-regra-de-deduplicação)
 - [☁️ Fontes de Dados](#-fontes-de-dados)
-- [🎨 Identidade Visual](#-identidade-visual)
+- [🎨 Identidade Visual Enterprise Dark](#-identidade-visual-enterprise-dark)
 - [🔄 Atualização dos Dados](#-atualização-dos-dados)
 - [🔒 Segurança](#-segurança)
 - [🧭 Changelog](#-changelog)
@@ -32,40 +32,58 @@
 
 ## ✨ Funcionalidades
 
-### 🏢 Inventário Administrativo (Computadores)
-- ✅ Leitura automática dos snapshots `.txt` da pasta pública do Google Drive
-- ✅ Deduplicação inteligente por Hardware ID (UUID), mantendo o snapshot mais recente
-- ✅ KPIs de alerta: total de máquinas, AMD vs Intel, RAM baixa (< 8 GB) e snapshot mais antigo
-- ✅ Indicador 🔴/🟢 de máquinas desatualizadas (sem atualização há +30 dias)
-- ✅ Gráficos interativos: distribuição por Local, Top 10 Processadores e versões do Windows
-- ✅ Busca livre + filtros por Local, Usuário, SO e Processador
-- ✅ AnyDesk e TeamViewer visíveis em cada linha para acesso remoto rápido
+### 🖥️ Visão Geral & Estações (NOVA ABA PRINCIPAL)
+- ✅ **KPIs superiores**: Total de Estações, Ativas (≤48h), Atenção/Offline, Monitores Únicos, Impressoras Físicas, Divergências de Unidade
+- ✅ **Tabela principal** com destaque para **RustDesk** e **AnyDesk** (suporte remoto prioritário)
+- ✅ **Ficha Técnica detalhada** ao clicar em qualquer estação:
+  - Hardware completo (CPU, RAM, Modelo, SO, Hardware ID)
+  - **Botões de ação rápida**: `rustdesk://<ID>` e `anydesk:<ID>` para conexão direta
+  - **Cópia com 1 clique** dos IDs RustDesk e AnyDesk
+  - TeamViewer mantido como campo secundário
+  - Monitores com **ID_Unico** prioritário (evita falsos duplicados)
+  - Impressoras classificadas (Física vs Virtual)
+  - Dispositivos POS/PDV detectados
+  - Adaptadores de rede (placeholder para futura expansão)
 
-### 📱 Celulares Administrativos
+### 🖥️ Monitores (ABA DEDICADA)
+- ✅ Inventário completo com **ID_Unico** como identificador primário (ex: `SEM-SN-D09466ACE2D1-M1`)
+- ✅ Fallback para Nº de Série legado quando ID_Unico não disponível
+- ✅ Deduplicação inteligente pelo Identificador Unificado
+- ✅ Filtros por Local e busca global (Modelo, Serial, ID_Unico, Usuário)
+
+### 🖨️ Impressoras & POS (ABA DEDICADA)
+- ✅ **Classificação automática**: Impressoras Físicas (USB, Rede/IP, Térmica/ESC-POS) vs Virtuais (Microsoft Print to PDF, XPS, OneNote, Fax, etc.)
+- ✅ KPIs contabilizam **apenas impressoras físicas** (virtuais disponíveis via filtro)
+- ✅ Sub-aba **Dispositivos POS/PDV**: Extração da seção `Dispositivos POS brutos` dos snapshots v6.5.0
+- ✅ Exportação separada para Impressoras e POS
+
+### 🚨 Divergências & Saúde (ABA DEDICADA)
+- ✅ **Alerta de Divergência Local × Hostname**: Compara código numérico do `Local` (ex: `14120`) com prefixo do `Nome_Computador` (ex: `14353`)
+- ✅ **Semáforo de Saúde do Parque** (baseado no campo `Gerado em:`):
+  - 🟢 **Ativo** — Último snapshot ≤ 48 horas
+  - 🟡 **Atenção** — Último snapshot > 48h e ≤ 7 dias
+  - 🔴 **Offline / Crítico** — Último snapshot > 7 dias ou data inválida
+- ✅ Cards de KPI e filtros na sidebar para acompanhar máquinas/lojas que pararam de reportar
+- ✅ Gráfico de saúde por unidade e lista detalhada de estações offline com dias sem snapshot
+
+### 📱 Celulares Administrativos (MANTIDO)
 - ✅ Leitura direta da planilha **Relatório_Dispositivos** (Google Sheets)
-- ✅ Categorização automática de Local via código BPCS (coluna *Identificação*)
-- ✅ Status de comunicação (🟢 OK /  Desatualizado) com base em *Dias sem comunicação*
-- ✅ KPIs, gráficos e filtros por Local, Política, Modelo e Status
+- ✅ Categorização automática de Local via código BPCS
+- ✅ Status de comunicação (🟢 OK / 🔴 Desatualizado)
 
-### 🖨️ Periféricos (Monitores e Impressoras)
-- ✅ Extração automática das seções `PERIFÉRICOS` dos snapshots
-- ✅ Filtro de seriais inválidos (`0`, `N/A`, `-`, `null`, `s/n`… — case-insensitive)
-- ✅ Inventário dedicado com modelo, nº de série, IP (SNMP) e usuário
-
-### 📊 Inventário GB (Garantias)
-- ✅ Leitura da planilha **PDV** com mapeamento BPCS → Local
+### 📊 Inventário GB / Garantias (MANTIDO)
+- ✅ Leitura da planilha **PDV** com mapeamento BPCS → Local (20 lojas)
 - ✅ Status de garantia: 🟢 Válida / 🟡 Próxima do Vencimento (90 dias) / 🔴 Vencida
-- ✅ KPIs e gráficos por Local, Tipo e Modelo
 
 ### 🧰 Recursos Gerais
 - ✅ Exportação **CSV** (padrão Excel PT-BR: `;` + UTF-8 BOM) e **Excel (.xlsx)** em todas as abas
 - ✅ Filtros persistentes entre abas/recarregamentos + botão **🔄 Resetar Filtros**
-- ✅ Auditoria de duplicatas em painel expansível
-- ✅ Cache de 1 hora (protege a cota das APIs do Google)
+- ✅ Auditoria de duplicatas em painel expansível na sidebar
+- ✅ Cache de 1 hora (protege a cota das APIs do Google) + cache curto de 10 min para processamento
 - ✅ Retry automático com backoff exponencial (3 tentativas)
-- ✅ Validação de conteúdo baixado do Drive (páginas de erro/HTML são barradas com aviso visível)
+- ✅ Validação de conteúdo baixado do Drive (páginas HTML/erro barradas com aviso visível)
 - ✅ Todos os timestamps no Horário de Brasília (UTC-3)
-- ✅ Interface premium em modo escuro (Azul Petróleo + Ciano)
+- ✅ Interface **Enterprise Dark** (modo escuro corporativo, sóbrio e rápido)
 
 ---
 
@@ -74,21 +92,24 @@
 ```
 ┌──────────────────────────┐    ┌───────────────────────────┐
 │  GOOGLE DRIVE (público)  │    │  GOOGLE SHEETS (públicas) │
-│  Snapshots .txt          │    │  GB (PDV) · Celulares     │
+│  Snapshots .txt v6.5.0   │    │  GB (PDV) · Celulares     │
 └────────────┬─────────────┘    └─────────────┬─────────────┘
              ▼                                ▼
-     drive_client.py                  sheets_client.py
-     (API v3 + retry +                (CSV público +
-      validação de conteúdo)           fallback de GID)
+      drive_client.py                  sheets_client.py
+      (API v3 + retry +                (CSV público +
+       validação de conteúdo)           fallback de GID)
              └────────────┬───────────────────┘
                           ▼
                       parser.py
              (parsing, deduplicação,
-           validações e sanitização)
+           validações, sanitização,
+           ID_Unico, POS, Saúde,
+           Divergência Local×Host)
                           ▼
                        app.py
           (Streamlit: KPIs, gráficos,
-           tabelas, filtros, exports)
+           tabelas, filtros, exports,
+           ficha técnica, actions)
 ```
 
 ---
@@ -105,6 +126,7 @@
 | **HTTP / Retry** | Requests |
 | **Nuvem** | Google Drive API v3 + Google Sheets (CSV público) |
 | **Credenciais** | python-dotenv |
+| **Fuso Horário** | pytz |
 
 ---
 
@@ -197,55 +219,77 @@ O dashboard abre em `http://localhost:8501`.
 Dashboard-TI/
 │
 ├── app.py               # Arquivo principal do dashboard (Streamlit)
-├── config.py            # Configurações centralizadas (API, cores, regras)
+├── config.py            # Configurações centralizadas (API, cores, regras, 20 lojas)
 ├── drive_client.py      # Integração com Google Drive API v3 (+ validação de conteúdo)
 ├── sheets_client.py     # Download das planilhas públicas via CSV (+ fallback de GID)
-├── parser.py            # Parsers de snapshots/planilhas + regra de deduplicação
+├── parser.py            # Parsers de snapshots/planilhas + deduplicação + ID_Unico + POS + Saúde + Divergência
 ├── requirements.txt     # Dependências Python
 ├── instalar.bat         # Instalação automatizada (Windows)
 ├── executar.bat         # Atalho para iniciar o dashboard
 ├── .env                 # Variáveis de ambiente (NÃO versionado)
 ├── .env.example         # Template de configuração
 ├── .gitignore           # Arquivos ignorados pelo Git
-├── .streamlit/          # Configurações do Streamlit Cloud
+├── .streamlit/          # Configurações do Streamlit Cloud (tema Enterprise Dark)
 ├── README.md            # Esta documentação
 └── instalar.log         # Log da instalação (gerado automaticamente)
 ```
 
 ---
 
-## 📄 Formato do Snapshot de Hardware
+## 📄 Formato do Snapshot (v6.5.0)
 
-Cada máquina executa o script de coleta e gera um `.txt` no padrão:
+Cada máquina executa o script de coleta (**Setup_CPFANI**) e gera um `.txt` no padrão:
 
 ```
 ============================================================
-   SNAPSHOT CP FANI V5.9.3 (Edição Infiltrado + Self-Healing)
-   Gerado em: 18/06/2026 10:59:54
+   SNAPSHOT CP FANI V6.5.0 (Edição Enterprise + POS)
+   Gerado em: 14/12/2026 10:59:54
 ============================================================
 [ID]
-Local : 14120 – ARPEL SBC
+Local : 25341 – DOM PEDRO
 Usuário : Alex
 [HARDWARE]
-  Nome_Computador     : 14120-ALEX
+  Nome_Computador     : 25341-ALEX-PDV
   Modelo_Sistema      : A520M-D
   Processador         : AMD Ryzen 5 5600G with Radeon Graphics
   Memoria_RAM         : 31,4 GB
   Windows             : Microsoft Windows 11 Pro
   ID                  : 03000200-0400-0500-0006-000700080009
 [SUPORTE]
-  AnyDesk             : 1499156040
+  RustDesk            : 1499156040
+  AnyDesk             : 987654321
   TeamViewer          : 307448847
 ============================================================
 PERIFÉRICOS — MONITORES
 ============================================================
 Monitor 1:
   Modelo      : LG 24MK430
+  ID_Unico    : SEM-SN-D09466ACE2D1-M1
   Nº de Série : 105NTMX2A775
 ...
+============================================================
+PERIFÉRICOS — IMPRESSORAS
+============================================================
+Impressora 1:
+  Nome        : Bematech MP-4200 TH
+  Serial      : 123456789
+  Modelo      : MP-4200 TH
+  IP          : 192.168.1.50
+...
+Dispositivos POS brutos
+============================================================
+Dispositivo POS: SAT Elgin Link - SN: 123456789
+Dispositivo POS: PinPad Gertec PPC920 - SN: 987654321
+============================================================
 ```
 
 Arquivos nomeados no padrão: `CPFANI_Hardware_Snapshot_<ID>.txt`
+
+### Novidades v6.5.0 (Setup_CPFANI)
+- ✅ Campo **RustDesk** na seção `[SUPORTE]`
+- ✅ Campo **ID_Unico** em monitores (identificador primário confiável)
+- ✅ Subseção **Dispositivos POS brutos** dentro de IMPRESSORAS DETECTADAS
+- ✅ Detecção aprimorada de impressoras de rede/USB/térmicas
 
 ---
 
@@ -258,9 +302,9 @@ A pasta do Drive acumula múltiplos snapshots da mesma máquina. Regra aplicada:
 | **Identificador Único** | Campo `ID` da seção `[HARDWARE]` (UUID do hardware) |
 | **Critério de Seleção** | Snapshot com a data `Gerado em:` mais recente |
 | **Fallback de Data** | Se `Gerado em:` ausente, usa `modifiedTime` do Drive |
-| **Data Sentinela** | Sem nenhuma data válida → `01/01/1970` (máquina aparece como 🔴 Desatualizada) |
+| **Data Sentinela** | Sem nenhuma data válida → `01/01/1970` (máquina aparece como 🔴 Offline) |
 | **Resultado** | Apenas o snapshot mais recente de cada ID entra no inventário |
-| **Auditoria** | Descartes registrados no expander **"📊 Auditoria de Dados"** |
+| **Auditoria** | Descartes registrados no expander **"📊 Auditoria de Dados"** na sidebar |
 
 ⚠️ **Nome_Computador** e **nome do arquivo** NÃO são usados na deduplicação — apenas o Hardware ID é confiável.
 
@@ -270,38 +314,48 @@ A pasta do Drive acumula múltiplos snapshots da mesma máquina. Regra aplicada:
 
 | Fonte | Conteúdo | Autenticação | Cache |
 |-------|----------|--------------|:-----:|
-| **Google Drive** | Snapshots `.txt` (computadores, monitores, impressoras) | API Key (leitura pública) | 1h |
+| **Google Drive** | Snapshots `.txt` (computadores, monitores, impressoras, POS) | API Key (leitura pública) | 1h |
 | **Google Sheets** | Inventário GB — aba **PDV** | Link público (CSV) | 1h |
 | **Google Sheets** | Celulares — aba **Relatório_Dispositivos** | Link público (CSV) | 1h |
 
 ---
 
-## 🎨 Identidade Visual
+## 🎨 Identidade Visual Enterprise Dark
 
-Tema **TI Premium** (modo escuro):
+Tema **corporativo moderno, sóbrio e rápido** (alinhado ao **Setup_CPFANI**):
 
-| Cor | Hex | Uso |
-|-----|-----|-----|
-| 🔵 Azul Petróleo | `#0A4D68` | Cor primária (tecnologia/corporativo) |
-| 🩵 Ciano Destaque | `#05BFDB` | KPIs, títulos, acentos |
-| ⬛ Fundo Escuro | `#0e1117` | Background do app |
-| ⬛ Fundo Cards | `#161b22` | Cards de métricas |
-| 🟢 Verde Sucesso | `#2ea043` | Status OK |
-| 🔴 Vermelho Alerta | `#da3633` | Status crítico |
-| 🟡 Amarelo Atenção | `#d29922` | Status atenção |
+| Elemento | Cor | Uso |
+|----------|-----|-----|
+| **Fundo Principal** | `#0F1115` | Grafite profundo - background do app |
+| **Containers / Cards / Sidebar** | `#161920` | Com bordas finas `1px` `#252A34`, `border-radius: 6px` |
+| **Inputs / Superfícies Internas** | `#1C2029` | Campos de texto, selects, tabelas |
+| **Primária (Destaque)** | `#2563EB` | Azul corporativo - botões, links, títulos, KPIs |
+| **🟢 Ativo / OK** | `#10B981` | Semáforo verde - saúde ativa, sucesso |
+| **🟡 Atenção / Divergência** | `#F59E0B` | Semáforo amarelo - atenção, divergência local |
+| **🔴 Offline / Crítico** | `#EF4444` | Semáforo vermelho - offline, erro, crítico |
+| **Texto Principal** | `#E8EAED` | Branco suave para leitura |
+| **Texto Secundário** | `#8E96A3` | Cinza para labels, placeholders |
+| **Fonte** | `Segoe UI, Roboto, Inter, sans-serif` | Sistema tipográfico corporativo |
+
+### Estrutura do Painel
+- **Sidebar compacta**: Filtros essenciais (Unidade, Semáforo, Divergência, SO, Busca Global) + Botão Atualização
+- **KPIs superiores**: 6 cards alinhados com contadores críticos
+- **Abas bem organizadas**: `Visão Geral & Estações` · `Monitores` · `Impressoras & POS` · `Divergências & Saúde`
+- **Ficha Técnica da Estação**: Painel dedicado ao selecionar qualquer máquina, com hardware completo, botões RustDesk/AnyDesk, monitores (ID_Unico), impressoras, POS, rede
 
 ---
 
 ## 🔄 Atualização dos Dados
 
 - Atualização automática a cada **1 hora** (cache do Streamlit)
-- Atualização imediata: botão **"🔄 Forçar Atualização dos Dados"** na sidebar, ou reinicie o app
+- Atualização imediata: botão **"🔄 Atualizar Dados (Drive + Sheets)"** na sidebar, ou reinicie o app
+- Processamento pesado em cache de **10 minutos** (evita reprocessar a cada clique)
 
 ---
 
 ## 🔒 Segurança
 
-- ✅ `.env` no `.gitignore` — credenciais nunca são versionadas
+- ✅ `.env` e `env` no `.gitignore` — credenciais nunca são versionadas
 - ✅ API Key simples (leitura pública, sem OAuth)
 - ✅ IDs de infraestrutura configuráveis por variável de ambiente (fallback no `config.py`)
 - ✅ Cache de 1 hora para otimizar a cota da API
@@ -309,16 +363,30 @@ Tema **TI Premium** (modo escuro):
 - ✅ Sanitização de caracteres ilegais do openpyxl (exportação Excel segura)
 - ✅ Retry automático com backoff exponencial
 - ✅ Mensagens claras de erro (403 cota, 404 pasta, conteúdo inválido)
+- ✅ Validação de conteúdo HTML/erro do Drive antes do parsing (sem falha silenciosa)
 
 ---
 
 ## 🧭 Changelog
 
+### v3.0.0 — Dezembro 2026 *(Rebranding Enterprise + Setup_CPFANI v6.5.0)*
+- 🎨 **Rebranding visual completo**: Tema Enterprise Dark (`#0F1115`, `#161920`, `#2563EB`, semáforos `#10B981`/`#F59E0B`/`#EF4444`)
+- 🖥️ **Nova estrutura de abas**: Visão Geral & Estações, Monitores, Impressoras & POS, Divergências & Saúde
+- 🔗 **Suporte Remoto Prioritário**: RustDesk e AnyDesk em destaque na tabela + botões `rustdesk://` / `anydesk:` + cópia 1-clique na ficha técnica
+- 🏪 **20 Lojas CP Fani** no mapeamento BPCS, incluindo nova **"25341 – Dom Pedro"**
+- ⚠️ **Alerta Divergência Local × Hostname**: Detecção automática de máquinas remanejadas sem renomear
+- 🖥️ **Monitores com ID_Unico**: Identificador primário confiável (ex: `SEM-SN-D09466ACE2D1-M1`) evitando falsos duplicados
+- 🖨️ **Impressoras Físicas vs Virtuais**: Classificação automática, KPIs só com físicas, filtro para virtuais
+- 🏪 **Dispositivos POS/PDV**: Extração da subseção `Dispositivos POS brutos` dos snapshots v6.5.0
+- 🚦 **Semáforo de Saúde do Parque**: Ativo (≤48h) · Atenção (48h-7d) · Offline (>7d/inválido) com KPIs e filtros
+- 📄 **Ficha Técnica Interativa**: Hardware, ações rápidas, monitores, impressoras, POS, rede
+- 🧹 **Limpeza do repo**: Removido `env` duplicado, `.gitignore` atualizado, README v3.0
+
 ### v2.0.0 — Agosto 2026 *(Fase 2)*
 - 🐛 Corrigido `TypeError` tz-naive vs tz-aware em Celulares (compatível com pandas 3.x)
 - 📱 Fallback para a coluna **"Dias sem comunicação"** (novo formato do relatório, sem coluna de data)
 - 📊 Corrigida coluna duplicada "Tipo" na tabela/exportação do Inventário GB
-- 🛡️ Downloads do Drive validados: páginas HTML/erro são barradas com aviso visível (sem falha silenciosa)
+- 🛡️ Downloads do Drive validados: páginas HTML/erro barradas com aviso visível
 - ⚙️ IDs de infraestrutura via variáveis de ambiente (zero quebra, com fallback)
 - 🔄 Botões renomeados para **"🔄 Resetar Filtros"** (UX mais clara)
 
@@ -357,7 +425,7 @@ Tema **TI Premium** (modo escuro):
 
 ### "Nenhum arquivo de snapshot encontrado"
 **Causa:** pasta do Drive vazia ou sem `.txt`.
-**Solução:** execute o script de coleta em ao menos uma máquina e confirme o upload.
+**Solução:** execute o script de coleta (**Setup_CPFANI v6.5.0+**) em ao menos uma máquina e confirme o upload.
 
 ### "TypeError: Cannot subtract tz-naive and tz-aware…"
 **Causa:** versão anterior à v2.0.0.
@@ -368,6 +436,10 @@ Tema **TI Premium** (modo escuro):
 
 ### "Porta 8501 em uso"
 **Solução:** `streamlit run app.py --server.port 8502`
+
+### "RustDesk/AnyDesk não abrem ao clicar"
+**Causa:** Protocolo não associado no Windows.
+**Solução:** Instale os clientes RustDesk e AnyDesk. O Windows associará automaticamente `rustdesk://` e `anydesk:`.
 
 ---
 
@@ -383,13 +455,14 @@ Tema **TI Premium** (modo escuro):
 
 ## 📞 Contato
 
-Projeto proprietário e confidencial. Todos os direitos reservados ao **Grupo NSF**.
+Projeto proprietário e confidencial. Todos os direitos reservados à **CP Fani**.
 
 - **Desenvolvedor:** Alex Paulo
-- **Projeto:** Dashboard de Inventário de TI — Grupo NSF
-- **Versão:** 2.0.0
-- **Última Atualização:** Agosto de 2026
+- **Projeto:** Dashboard de Inventário de TI — CP Fani
+- **Versão:** 3.0.0
+- **Compatibilidade:** Snapshots Setup_CPFANI v6.5.0+
+- **Última Atualização:** Dezembro 2026
 
 ---
 
-**Desenvolvido com ❤️ para otimizar a gestão de infraestrutura de TI**
+**Desenvolvido com ❤️ para otimizar a gestão de infraestrutura de TI da CP Fani**

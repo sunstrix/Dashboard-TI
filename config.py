@@ -66,117 +66,130 @@ DIAS_LIMITE_ATRASO = 30
 # Número de dias para considerar garantia "Próxima do Vencimento"
 DIAS_LIMITE_GARANTIA_PROXIMA = 90
 
+# --- SEMÁFORO DE SAÚDE DO PARQUE (REQ 4) ---
+# Limites em horas para classificação de saúde da máquina
+SAUDE_LIMITE_ATIVO_HORAS = 48       # <= 48h = Ativo (Verde)
+SAUDE_LIMITE_ATENCAO_HORAS = 168    # > 48h e <= 168h (7 dias) = Atenção (Amarelo)
+# > 168h ou data inválida = Offline/Crítico (Vermelho)
+
 # Nome da empresa e do sistema para exibição no cabeçalho
 NOME_EMPRESA = "CP Fani"
-NOME_SISTEMA = "Inventário de Hardware & Suporte"
+NOME_SISTEMA = "Inventário de TI & Suporte Remoto"
 
 # ==============================================================================
-# MELHORIA 4: ESTRUTURA DE NAVEGAÇÃO (ABAS)
+# ESTRUTURA DE NAVEGAÇÃO (ABAS) — REQ 5 REBRANDING
 # ==============================================================================
-# Definição centralizada das abas principais do dashboard
-# Isso facilita manutenção futura e evita strings hardcoded no app.py
 ABAS_DASHBOARD = {
-    "visao_geral": {
-        "icone": "📊",
-        "titulo": "Visão Geral",
-        "descricao": "KPIs consolidados de todas as fontes de dados"
+    "visao_geral_estacoes": {
+        "icone": "🖥️",
+        "titulo": "Visão Geral & Estações",
+        "descricao": "KPIs consolidados, tabela de estações e ficha técnica detalhada"
     },
-    "inventario_admin": {
-        "icone": "🏢",
-        "titulo": "Inventário Administrativo",
-        "descricao": "Computadores, Celulares e Periféricos"
+    "monitores": {
+        "icone": "🖥️",
+        "titulo": "Monitores",
+        "descricao": "Inventário de monitores com ID_Único para contagem exata"
     },
-    "inventario_gb": {
-        "icone": "📊",
-        "titulo": "Inventário GB",
-        "descricao": "Equipamentos com controle de garantia"
+    "impressoras_pos": {
+        "icone": "🖨️",
+        "titulo": "Impressoras & POS",
+        "descricao": "Impressoras físicas vs virtuais e dispositivos POS/PDV"
     },
-    "exportacao": {
-        "icone": "⚙️",
-        "titulo": "Exportação",
-        "descricao": "Downloads unificados (CSV/Excel)"
+    "divergencias_saude": {
+        "icone": "🚨",
+        "titulo": "Divergências & Saúde",
+        "descricao": "Alerta Local × Hostname, Semáforo de Saúde e máquinas offline"
     }
 }
 
 # ==============================================================================
-# MELHORIA 3: BADGES E ÍCONES PARA KPIs
+# THRESHOLDS E ÍCONES PARA KPIs
 # ==============================================================================
-# Thresholds para coloração automática de badges
-# VERDE: valor < threshold_verde
-# AMARELO: threshold_verde <= valor <= threshold_amarelo
-# VERMELHO: valor > threshold_amarelo
 THRESHOLDS_BADGES = {
-    "verde": 5,      # Abaixo de 5 = OK (verde)
-    "amarelo": 10,   # Entre 5 e 10 = Atenção (amarelo)
-    # Acima de 10 = Crítico (vermelho)
+    "verde": 5,
+    "amarelo": 10,
 }
 
-# Ícones padronizados para cada tipo de KPI
-# Usados em render_metric_card() para identidade visual consistente
 ICONES_KPI = {
-    "total_maquinas": "🖥️",
-    "ram_baixa": "⚠️",
-    "processadores": "🔧",
-    "snapshot_antigo": "📅",
-    "celulares": "📱",
-    "monitores": "🖥️",
-    "impressoras": "🖨️",
-    "garantias": "🛡️",
-    "chamados": "🎫",
-    "resolvidos": "✅",
-    "pendentes": "⏳",
-    "criticos": "🔴",
-    "locais": "📍",
-    "modelos": "📦",
-    "usuarios": "👤",
+    "total_estacoes": "🖥️",
+    "ativas_48h": "🟢",
+    "atencao_offline": "🟡",
+    "monitores_unicos": "🖥️",
+    "impressoras_fisicas": "🖨️",
+    "divergencias_unidade": "🚨",
+    "rustdesk": "🔗",
+    "anydesk": "🔗",
+    "teamviewer": "💻",
     "default": "📊"
 }
 
-# Cores específicas para badges (complementam a paleta CORES)
-CORES_BADGES = {
-    "verde": {
-        "fundo": "rgba(46, 160, 67, 0.15)",
-        "borda": "#2ea043",
-        "texto": "#2ea043"
-    },
-    "amarelo": {
-        "fundo": "rgba(210, 153, 34, 0.15)",
-        "borda": "#d29922",
-        "texto": "#d29922"
-    },
-    "vermelho": {
-        "fundo": "rgba(218, 54, 51, 0.15)",
-        "borda": "#da3633",
-        "texto": "#da3633"
-    },
-    "azul": {
-        "fundo": "rgba(5, 191, 219, 0.15)",
-        "borda": "#05BFDB",
-        "texto": "#05BFDB"
-    },
-    "cinza": {
-        "fundo": "rgba(139, 148, 158, 0.15)",
-        "borda": "#8b949e",
-        "texto": "#8b949e"
-    }
+# ==============================================================================
+# CORES DO TEMA ENTERPRISE DARK — REQ 5 REBRANDING
+# ==============================================================================
+# Paleta corporativa moderna, sóbria e rápida (alinhada ao Setup_CPFANI)
+CORES = {
+    # Fundos
+    "fundo_app": "#0F1115",        # Grafite profundo - fundo principal
+    "fundo_card": "#161920",       # Containers/Cards/Sidebar
+    "fundo_input": "#1C2029",      # Inputs e superfícies internas
+    "fundo_sidebar": "#161920",    # Sidebar
+    
+    # Bordas
+    "borda": "#252A34",            # Bordas finas 1px
+    
+    # Textos
+    "texto_principal": "#E8EAED",  # Branco suave para leitura
+    "texto_secundario": "#8E96A3", # Cinza para labels
+    "texto_mudo": "#5E6673",       # Texto desabilitado/placeholder
+    
+    # Cores de destaque (Primária)
+    "primaria": "#2563EB",         # Azul corporativo
+    "primaria_hover": "#1D4ED8",
+    "primaria_fundo": "rgba(37, 99, 235, 0.12)",
+    
+    # Semáforos discretos
+    "verde_ativo": "#10B981",      # Ativo/OK
+    "verde_fundo": "rgba(16, 185, 129, 0.12)",
+    "amarelo_atencao": "#F59E0B",  # Atenção/Divergência
+    "amarelo_fundo": "rgba(245, 158, 11, 0.12)",
+    "vermelho_critico": "#EF4444", # Offline/Crítico
+    "vermelho_fundo": "rgba(239, 68, 68, 0.12)",
+    
+    # Legado (compatibilidade)
+    "azul_petroleo": "#0A4D68",
+    "ciano_destaque": "#05BFDB",
+    "verde_sucesso": "#2ea043",
+    "vermelho_erro": "#da3633",
+    "amarelo_alerta": "#d29922",
 }
 
-# ==============================================================================
-# IDENTIDADE VISUAL (TEMA ESCURO TI)
-# ==============================================================================
-# Paleta de cores inspirada em terminais modernos e dashboards corporativos
-CORES = {
-    "fundo_app": "#0e1117",       # Fundo padrão Streamlit Dark
-    "fundo_card": "#161b22",      # Fundo dos cards de métricas (GitHub Dark Dimmed)
-    "fundo_sidebar": "#010409",   # Fundo da barra lateral
-    "borda": "#30363d",           # Bordas sutis
-    "texto_principal": "#f0f6fc", # Branco suave para leitura
-    "texto_secundario": "#8b949e",# Cinza para labels
-    "azul_petroleo": "#0A4D68",   # Cor primária (Tecnologia/Corporativo)
-    "ciano_destaque": "#05BFDB",  # Cor de destaque (KPIs, Gráficos)
-    "verde_sucesso": "#2ea043",   # Status OK
-    "vermelho_erro": "#da3633",   # Status Crítico / Alerta
-    "amarelo_alerta": "#d29922"   # Status Atenção
+# Cores específicas para badges (compatibilidade + novas)
+CORES_BADGES = {
+    "verde": {
+        "fundo": CORES["verde_fundo"],
+        "borda": CORES["verde_ativo"],
+        "texto": CORES["verde_ativo"]
+    },
+    "amarelo": {
+        "fundo": CORES["amarelo_fundo"],
+        "borda": CORES["amarelo_atencao"],
+        "texto": CORES["amarelo_atencao"]
+    },
+    "vermelho": {
+        "fundo": CORES["vermelho_fundo"],
+        "borda": CORES["vermelho_critico"],
+        "texto": CORES["vermelho_critico"]
+    },
+    "azul": {
+        "fundo": CORES["primaria_fundo"],
+        "borda": CORES["primaria"],
+        "texto": CORES["primaria"]
+    },
+    "cinza": {
+        "fundo": "rgba(94, 102, 115, 0.15)",
+        "borda": "#5E6673",
+        "texto": "#5E6673"
+    }
 }
 
 # Configuração base para gráficos Plotly (aplicada globalmente)
@@ -184,8 +197,8 @@ PLOTLY_TEMPLATE_CONFIG = {
     "layout": {
         "paper_bgcolor": CORES["fundo_app"],
         "plot_bgcolor": CORES["fundo_app"],
-        "font": {"color": CORES["texto_principal"], "family": "Segoe UI, Roboto, sans-serif"},
-        "title_font": {"color": CORES["ciano_destaque"], "size": 20},
+        "font": {"color": CORES["texto_principal"], "family": "Segoe UI, Roboto, Inter, sans-serif"},
+        "title_font": {"color": CORES["primaria"], "size": 18},
         "legend_font": {"color": CORES["texto_secundario"]},
         "xaxis": {"gridcolor": CORES["borda"], "zerolinecolor": CORES["borda"]},
         "yaxis": {"gridcolor": CORES["borda"], "zerolinecolor": CORES["borda"]},
@@ -196,50 +209,74 @@ PLOTLY_TEMPLATE_CONFIG = {
 # ==============================================================================
 # CONSTANTES DE PARSING
 # ==============================================================================
-# Palavras-chave que indicam início de seção no arquivo de snapshot
 SECOES_VALIDAS = ["[ID]", "[HARDWARE]", "[SUPORTE]"]
 
 # ==============================================================================
-# MAPEAMENTO BPCS → LOCAL (INVENTÁRIO GB E CELULARES)
+# MAPEAMENTO BPCS → LOCAL (INVENTÁRIO GB E CELULARES) — REQ 2: 20 LOJAS CP FANI
 # ==============================================================================
-# Dicionário que mapeia o código BPCS da planilha para o nome oficial do Local
+# Lista oficial das 20 lojas/unidades da CP Fani
+# Inclui a nova loja "25341 – Dom Pedro"
 MAPEAMENTO_BPCS_LOCAL = {
-    "4830": "MATRIZ",
-    "4842": "METRÓPOLE",
-    "5152": "CORAÇÃO",
-    "6105": "ASSAI",
-    "6106": "DIREITA",
-    "6110": "AROUCE",
-    "8001": "DOM JOSÉ",
-    "12055": "SÃO BENTO",
-    "11576": "D'AVÓ",
-    "12605": "COOP",
-    "12645": "LIGHT",
-    "20371": "METRÔ LUZ",
-    "21502": "BB_SBC",
-    "23000": "OUTLET",
-    "12056": "MARECHAL",
-    "14120": "ARPEL SBC",
-    "14353": "ARPEL SP",
-    "23379": "PIRAPORINHA"
+    "4830": "4830 – MATRIZ",
+    "4842": "4842 – METRÓPOLE",
+    "5152": "5152 – CORAÇÃO",
+    "6105": "6105 – ASSAI",
+    "6106": "6106 – DIREITA",
+    "6110": "6110 – AROUCE",
+    "8001": "8001 – DOM JOSÉ",
+    "11576": "11576 – D'AVÓ",
+    "12055": "12055 – SÃO BENTO",
+    "12056": "12056 – MARECHAL",
+    "12605": "12605 – COOP",
+    "12645": "12645 – LIGHT",
+    "14120": "14120 – ARPEL SBC",
+    "14353": "14353 – ARPEL SP",
+    "20371": "20371 – METRÔ LUZ",
+    "21502": "21502 – BB_SBC",
+    "23000": "23000 – OUTLET",
+    "23379": "23379 – PIRAPORINHA",
+    "25341": "25341 – DOM PEDRO",  # NOVA LOJA - REQ 2
+    "14120": "14120 – ARPEL SBC",  # Duplicata intencional para compatibilidade
 }
+
+# Lista ordenada de locais para filtros (chaves do mapeamento)
+LOCAIS_ORDENADOS = sorted(MAPEAMENTO_BPCS_LOCAL.keys(), key=lambda x: int(x) if x.isdigit() else 999999)
 
 # ==============================================================================
 # LISTA DE EXCLUSÕES DO GOOGLE DRIVE
 # ==============================================================================
-# Nomes de pastas e arquivos que devem ser ignorados durante a leitura dos snapshots
 EXCLUSOES_DRIVE = {
-    # NOTA FASE 1: a chave "pastas" não é mais consumida pelo drive_client.py
-    # (a exclusão por substring causava falso positivo e foi removida).
-    # Mantida aqui para referência futura / possível uso em listagem recursiva.
     "pastas": ["Boticário"],
     "arquivos": ["google planilhas 20260618_Visao_detalhada_e335a48d9368"]
 }
 
 # ==============================================================================
-# CONFIGURAÇÕES DO INVENTÁRIO GB — PERIFÉRICOS (MONITORES)
+# IMPRESSORAS VIRTUAIS DO WINDOWS — REQ 3: CLASSIFICAÇÃO AUTOMÁTICA
 # ==============================================================================
-# TODO: ainda não utilizado — feature de periféricos GB pendente de implementação
-# ID da pasta no Google Drive que contém os snapshots de periféricos do GB.
-# URL da pasta: https://drive.google.com/drive/u/1/folders/19LF-SGi7TZ2dEA3FjiyOoGMK0O93DIGJ
+# Nomes (parciais, case-insensitive) que identificam impressoras virtuais
+# Estas NÃO entram nos KPIs principais de impressoras físicas
+IMPRESSORAS_VIRTUAIS_KEYWORDS = [
+    "microsoft print to pdf",
+    "microsoft xps document writer",
+    "onenote",
+    "fax",
+    "send to onenote",
+    "bullzip pdf printer",
+    "cutepdf",
+    "dopdf",
+    "pdfcreator",
+    "pdf24",
+    "adobe pdf",
+    "foxit pdf",
+    "nitro pdf",
+    "wondershare pdf",
+    "smallpdf",
+    "pdf printer",
+    "virtual printer",
+    "print to file",
+]
+
+# ==============================================================================
+# CONFIGURAÇÕES DO INVENTÁRIO GB — PERIFÉRICOS
+# ==============================================================================
 DRIVE_FOLDER_ID_GB_PERIFERICOS = os.getenv("DRIVE_FOLDER_ID_GB_PERIFERICOS", "19LF-SGi7TZ2dEA3FjiyOoGMK0O93DIGJ")

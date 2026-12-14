@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 import math
 import pytz
 import pandas as pd
@@ -10,11 +10,8 @@ import config
 TZ_BR = pytz.timezone("America/Sao_Paulo")
 
 # ==============================================================================
-# CONSTANTES DE VALIDAÇÃO DE PERIFÉRICOS (CORREÇÃO FASE 0 + CASE-INSENSITIVE)
+# CONSTANTES DE VALIDAÇÃO DE PERIFÉRICOS
 # ==============================================================================
-# Valores que invalidam um número de série (periférico é descartado).
-# Antes apenas "" e "0" eram barrados; "N/A" e "-" poluíam o inventário.
-# CORREÇÃO FASE 1: Agora a validação é case-insensitive (pegando "Null", "NULL", "n/A", etc.)
 SERIAIS_INVALIDOS = {
     "", "0", "n/a", "na", "-", "--", "null", "none",
     "sem série", "sem serie", "sem sn", "s/n", "sn"
@@ -27,63 +24,117 @@ def sanitizar_valor(valor):
     """
     Remove caracteres de controle ilegais do openpyxl de uma string.
     Preserva emojis e caracteres Unicode válidos.
-
-    Caracteres removidos (ilegais no XML 1.0 usado pelo Excel):
-    - \x00-\x08: Nulos e caracteres de controle básicos
-    - \x0b-\x0c: Tabulação vertical e form feed
-    - \x0e-\x1f: Caracteres de controle ASCII
-    - \x7f-\x9f: DEL e caracteres C1 de controle
-
-    Caracteres preservados:
-    - \t (0x09), \n (0x0A), \r (0x0D): Tab, newline, carriage return
-    - Emojis (🟢, 🔴, ️, etc.)
-    - Caracteres Unicode válidos (acentos, símbolos, etc.)
     """
     if not valor or not isinstance(valor, str):
         return valor
 
-    # Regex do openpyxl para caracteres ilegais em XML 1.0
     illegal_char_regex = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]')
     return illegal_char_regex.sub('', valor)
 
 # ==============================================================================
-# PARSER DE SNAPSHOTS DO DRIVE (LÓGICA ORIGINAL PRESERVADA)
+# FUNÇÕES AUXILIARES PARA REQ 2 E REQ 4
 # ==============================================================================
+def extrair_codigo_local(local_str):
+    """
+    Extrai o código numérico do campo Local (ex: '14120' de '14120 – ARPEL SBC').
+    Retorna string vazia se não encontrar padrão numérico no início.
+    """
+    if not local_str or not isinstance(local_str, str):
+        return ""
+    match = re.match(r'^(\d+)\s*[–-]', local_str.strip())
+    return match.group(1) if match else ""
 
+def extrair_prefixo_hostname(hostname):
+    """
+    Extrai o prefixo numérico do Nome_Computador (ex: '14353' de '14353-ESTOQUE').
+    Retorna string vazia se não começar com dígitos.
+    """
+    if not hostname or not isinstance(hostname, str):
+        return ""
+    match = re.match(r'^(\d+)', hostname.strip())
+    return match.group(1) if match else ""
+
+def verificar_divergencia_local(local, nome_computador):
+    """
+    REQ 2: Compara código do Local com prefixo do Hostname.
+    Retorna True se ambos existirem e forem diferentes.
+    """
+    cod_local = extrair_codigo_local(local)
+    pref_host = extrair_prefixo_hostname(nome_computador)
+    return bool(cod_local and pref_host and cod_local != pref_host)
+
+def classificar_saude_parque(data_snapshot):
+    """
+    REQ 4: Classifica saúde da máquina baseada na idade do snapshot.
+    Retorna: 'Ativo', 'Atencao', 'Offline'
+    Compatível com datetime.datetime (naive/aware) e pd.Timestamp.
+    """
+    if not data_snapshot or pd.isna(data_snapshot):
+        return "Offline"
+    
+    # Normaliza para pd.Timestamp timezone-aware (America/Sao_Paulo)
+    if isinstance(data_snapshot, pd.Timestamp):
+        ts = data_snapshot
+    else:
+        # datetime.datetime ou outro tipo
+        ts = pd.Timestamp(data_snapshot)
+    
+    # Garante timezone-aware em America/Sao_Paulo
+    if ts.tz is None:
+        ts = ts.tz_localize(TZ_BR)
+    elif str(ts.tz) != str(TZ_BR):
+        ts = ts.tz_convert(TZ_BR)
+    
+    agora = pd.Timestamp.now(tz=TZ_BR)
+    diff_horas = (agora - ts).total_seconds() / 3600
+    
+    if diff_horas <= config.SAUDE_LIMITE_ATIVO_HORAS:
+        return "Ativo"
+    elif diff_horas <= config.SAUDE_LIMITE_ATENCAO_HORAS:
+        return "Atencao"
+    else:
+        return "Offline"
+
+def get_saude_badge(saude):
+    """Retorna configuração de badge para o status de saúde."""
+    badges = {
+        "Ativo": {"label": "🟢 Ativo", "cor": "verde"},
+        "Atencao": {"label": "🟡 Atenção", "cor": "amarelo"},
+        "Offline": {"label": "🔴 Offline", "cor": "vermelho"},
+    }
+    return badges.get(saude, badges["Offline"])
+
+def classificar_impressora(nome_impressora):
+    """
+    REQ 3: Classifica impressora como 'Fisica' ou 'Virtual'.
+    Baseia-se em palavras-chave no nome (case-insensitive).
+    """
+    if not nome_impressora or not isinstance(nome_impressora, str):
+        return "Fisica"  # Default seguro
+    
+    nome_lower = nome_impressora.lower().strip()
+    for kw in config.IMPRESSORAS_VIRTUAIS_KEYWORDS:
+        if kw in nome_lower:
+            return "Virtual"
+    return "Fisica"
+
+# ==============================================================================
+# PARSER DE SNAPSHOTS DO DRIVE
+# ==============================================================================
 def arredondar_ram(memoria_ram_texto):
-    """
-    Converte texto de memória RAM (ex: "7,7 GB", "31,4 GB") para float arredondado para cima.
-    Regra: 7,7GB → 8GB, 3,2GB → 4GB, 15,1GB → 16GB
-
-    CORREÇÃO FASE 1: Retorna -1 (valor sentinela) em caso de erro de parsing
-    para que o app.py possa exibir '🔴 Erro Parsing' em vez de '✅ OK'.
-    """
     if not memoria_ram_texto or pd.isna(memoria_ram_texto):
         return -1.0
-
     try:
         memoria_str = str(memoria_ram_texto).replace("GB", "").replace("gb", "").strip()
         memoria_str = memoria_str.replace(",", ".")
         memoria_float = float(memoria_str)
         if memoria_float <= 0:
-            return -1.0  # Valor inválido (ex: 0GB)
+            return -1.0
         return math.ceil(memoria_float)
     except (ValueError, AttributeError):
         return -1.0
 
 def parsear_data_geracao(texto, data_fallback_drive):
-    """
-    Extrai a data 'Gerado em:' do cabeçalho.
-    Se não encontrar ou falhar, usa a data de modificação do Drive.
-    Retorna um objeto datetime timezone-aware (UTC-3).
-
-    CORREÇÃO DE BUG (FASE 0): quando nenhuma das duas fontes funciona,
-    retorna a data sentinela 01/01/1970 em vez de datetime.now().
-    Antes, snapshots corrompidos apareciam como "atualizados hoje",
-    ocultando máquinas quebradas no painel. Com a data sentinela:
-    1) A máquina aparece como 🔴 Desatualizada;
-    2) A deduplicação por ID prioriza snapshots com data válida.
-    """
     match = re.search(r"Gerado em:\s*(\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2}:\d{2})", texto, re.IGNORECASE)
     if match:
         try:
@@ -92,7 +143,6 @@ def parsear_data_geracao(texto, data_fallback_drive):
             return TZ_BR.localize(dt)
         except ValueError:
             pass
-
     if data_fallback_drive:
         try:
             data_str = data_fallback_drive.replace('Z', '+00:00')
@@ -100,16 +150,14 @@ def parsear_data_geracao(texto, data_fallback_drive):
             return dt_utc.astimezone(TZ_BR)
         except Exception:
             pass
-
-    # Data sentinela: snapshot sem data válida nunca parece "recente"
     return TZ_BR.localize(datetime(1970, 1, 1))
 
 def parsear_snapshot(conteudo, nome_arquivo, data_modificacao_drive):
     """
     Faz o parsing de um único arquivo de snapshot.
-    Retorna um dicionário com os dados estruturados.
-    Tolerante a ausências de campos e variações de espaçamento.
-    Aplica sanitização em todos os valores extraídos.
+    REQ 1: Extrai RustDesk, AnyDesk, TeamViewer do bloco [SUPORTE]
+    REQ 2: Calcula flag divergencia_local
+    REQ 4: Calcula status de saúde (saude_parque)
     """
     linhas = conteudo.splitlines()
 
@@ -126,7 +174,11 @@ def parsear_snapshot(conteudo, nome_arquivo, data_modificacao_drive):
         "ID": "",
         "AnyDesk": "",
         "TeamViewer": "",
-        "Data_Snapshot": parsear_data_geracao(conteudo, data_modificacao_drive)
+        "RustDesk": "",              # REQ 1: Novo campo
+        "Data_Snapshot": parsear_data_geracao(conteudo, data_modificacao_drive),
+        # Campos derivados
+        "divergencia_local": False,  # REQ 2
+        "saude_parque": "Offline",   # REQ 4
     }
 
     secao_atual = None
@@ -155,12 +207,7 @@ def parsear_snapshot(conteudo, nome_arquivo, data_modificacao_drive):
             chave = chave.strip().replace(" ", "_").upper()
             valor = valor.strip()
 
-            # CORREÇÃO BUG #1: Regex atualizado para remover underscores E espaços antes do parêntese
-            # Transforma "ID_(MAC/PROC)" em "ID" para compatibilidade com snapshots novos
-            # Também funciona com "ID (MAC/PROC)" → "ID" (caso tenha espaço em vez de underscore)
             chave_normalizada = re.sub(r'[_\s]*\([^)]*\)', '', chave).strip()
-
-            # SANITIZAÇÃO: Remove caracteres de controle ilegais do valor
             valor_sanitizado = sanitizar_valor(valor)
 
             if secao_atual == "ID":
@@ -189,14 +236,18 @@ def parsear_snapshot(conteudo, nome_arquivo, data_modificacao_drive):
                     dados["AnyDesk"] = valor_sanitizado
                 elif chave_normalizada == "TEAMVIEWER":
                     dados["TeamViewer"] = valor_sanitizado
+                elif chave_normalizada == "RUSTDESK":           # REQ 1
+                    dados["RustDesk"] = valor_sanitizado
+
+    # REQ 2: Verificação de divergência Local × Hostname
+    dados["divergencia_local"] = verificar_divergencia_local(dados["Local"], dados["Nome_Computador"])
+
+    # REQ 4: Classificação de saúde do parque
+    dados["saude_parque"] = classificar_saude_parque(dados["Data_Snapshot"])
 
     return dados
 
 def processar_todos_snapshots(lista_snapshots_brutos):
-    """
-    Recebe a lista de dicionários brutos do drive_client,
-    faz o parsing de cada um e aplica a REGRA DE DEDUPLICAÇÃO.
-    """
     snapshots_parseados = []
     for snap in lista_snapshots_brutos:
         try:
@@ -220,25 +271,24 @@ def processar_todos_snapshots(lista_snapshots_brutos):
     if df_antes > df_depois:
         duplicatas = df[df.duplicated(subset=["ID"], keep="first")]
         for _, row in duplicatas.iterrows():
-            # CORREÇÃO FASE 1: Log mais claro com contexto (motivo da exclusão)
             log_duplicatas.append(
                 f"Descartado (Duplicata de ID): {row['Nome_Arquivo']} (ID: {row['ID']}) - "
                 f"Data: {row['Data_Snapshot'].strftime('%d/%m/%Y %H:%M')} "
                 f"(Mantido: snapshot mais recente)"
             )
 
-    # CORREÇÃO FASE 1: fillna para evitar exibição de 'NaT' na tabela
     df_final["Data_Snapshot_Str"] = df_final["Data_Snapshot"].dt.strftime("%d/%m/%Y %H:%M").fillna('Sem Info')
 
     colunas_ordem = [
         "Local", "Usuario", "Nome_Computador", "Modelo_Sistema", "Processador",
-        "Memoria_RAM", "Memoria_RAM_GB", "Windows", "ID", "AnyDesk", "TeamViewer",
-        "Data_Snapshot", "Data_Snapshot_Str", "Nome_Arquivo"
+        "Memoria_RAM", "Memoria_RAM_GB", "Windows", "ID", "RustDesk", "AnyDesk", "TeamViewer",  # REQ 1: RustDesk antes
+        "Data_Snapshot", "Data_Snapshot_Str", "Nome_Arquivo",
+        "divergencia_local", "saude_parque"  # REQ 2, REQ 4
     ]
 
     for col in colunas_ordem:
         if col not in df_final.columns:
-            df_final[col] = ""
+            df_final[col] = "" if col not in ["divergencia_local", "Memoria_RAM_GB"] else (False if col == "divergencia_local" else -1.0)
 
     df_final = df_final[colunas_ordem]
     df_final = df_final.reset_index(drop=True)
@@ -246,19 +296,15 @@ def processar_todos_snapshots(lista_snapshots_brutos):
     return df_final, log_duplicatas
 
 # ==============================================================================
-# PARSER DE PERIFÉRICOS (FUNÇÕES REFINADAS - MAIS TOLERANTES)
+# PARSER DE PERIFÉRICOS — REQ 3: ID_Unico, IMPRESSORAS FÍSICAS/VIRTUAIS, POS
 # ==============================================================================
-
 def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
     """
-    Extrai monitores da seção 'PERIFÉRICOS — MONITORES' do snapshot.
-    Regex refinada para aceitar variações de travessão (— ou -).
-    FILTRA: Ignora monitores com número de série inválido ("0", "N/A", "-", ...).
-    Aplica sanitização em todos os valores extraídos.
+    REQ 3: Prioriza ID_Unico sobre Numero_de_Serie para evitar falsos duplicados.
+    Extrai também o campo ID_Unico (ex: SEM-SN-D09466ACE2D1-M1).
     """
     monitores = []
 
-    # Regex tolerante: aceita tanto "—" (em dash) quanto "-" (hífen)
     match_monitores = re.search(
         r'PERIF[ÉE]RICOS\s*[-—]\s*MONITORES\s*\n\s*={5,}\s*\n(.*?)(?=\n\s*={5,}\s*\n|\Z)',
         conteudo,
@@ -270,7 +316,6 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
 
     conteudo_monitores = match_monitores.group(1)
 
-    # Encontra todos os monitores
     monitores_matches = re.finditer(
         r'Monitor\s+\d+:\s*\n(.*?)(?=\n\s*Monitor\s+\d+:|\Z)',
         conteudo_monitores,
@@ -283,23 +328,31 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
         modelo_match = re.search(r'Modelo\s*:\s*(.+)', bloco_monitor)
         modelo = modelo_match.group(1).strip() if modelo_match else ""
 
-        # Regex tolerante: aceita "Nº", "N°", "N." e variações de "Série"
+        # REQ 3: Prioriza ID_Unico (mais confiável que Nº de Série)
+        id_unico_match = re.search(r'ID[_\s]?Unico\s*:\s*(.+)', bloco_monitor, re.IGNORECASE)
+        id_unico = id_unico_match.group(1).strip() if id_unico_match else ""
+
+        # Fallback para Nº de Série (compatibilidade)
         serial_match = re.search(r'N[º°\.]?\s*de\s*S[ée]rie\s*:\s*(.+)', bloco_monitor)
         serial = serial_match.group(1).strip() if serial_match else ""
 
-        # SANITIZAÇÃO: Remove caracteres de controle ilegais
+        # SANITIZAÇÃO
         modelo = sanitizar_valor(modelo)
+        id_unico = sanitizar_valor(id_unico)
         serial = sanitizar_valor(serial)
 
-        # CORREÇÃO FASE 1: Validação Case-Insensitive de seriais inválidos
-        serial_normalizado = serial.strip().lower() if isinstance(serial, str) else ""
+        # Validação: usa ID_Unico se válido, senão serial
+        identificador = id_unico if id_unico and id_unico.strip().lower() not in SERIAIS_INVALIDOS else serial
+        identificador_normalizado = identificador.strip().lower() if isinstance(identificador, str) else ""
 
-        if modelo and serial_normalizado not in SERIAIS_INVALIDOS:
+        if modelo and identificador_normalizado not in SERIAIS_INVALIDOS:
             monitores.append({
                 "Local": local,
                 "Usuario": usuario,
                 "Modelo_Monitor": modelo,
-                "Serial_Monitor": serial,
+                "Serial_Monitor": serial,           # Mantido para referência
+                "ID_Unico_Monitor": id_unico,       # REQ 3: Novo campo prioritário
+                "Identificador_Unico": identificador, # Campo unificado para deduplicação
                 "Data_Snapshot": data_snapshot
             })
 
@@ -307,82 +360,96 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
 
 def parsear_impressoras_do_snapshot(conteudo, local, data_snapshot):
     """
-    Extrai impressoras da seção 'PERIFÉRICOS — IMPRESSORAS' do snapshot.
-    FILTRA: Apenas impressoras com número de série válido (ignora "", "0", "N/A", ...).
-    Aplica sanitização em todos os valores extraídos.
+    REQ 3: Classifica e separa impressoras virtuais das físicas.
+    Extrai também dispositivos POS brutos da seção IMPRESSORAS DETECTADAS.
     """
     impressoras = []
+    dispositivos_pos = []  # REQ 3: Dispositivos POS/PDV
 
     match_impressoras = re.search(
-        r'PERIF[ÉE]RICOS\s*[-—]\s*IMPRESSORAS\s*\n\s*={5,}\s*\n(.*?)(?=\n\s*={5,}\s*\n|\Z)',
+        r'PERIF[ÉE]RICOS\s*[-—]\s*IMPRESSORAS\s*\n\s*={5,}\s*\n(.*?)(?=\n\s*(?:PERIF[ÉE]RICOS\s*[-—]|\Z))',
         conteudo,
         re.DOTALL | re.IGNORECASE
     )
 
     if not match_impressoras:
-        return impressoras
+        return impressoras, dispositivos_pos
 
     conteudo_impressoras = match_impressoras.group(1)
 
-    impressoras_matches = re.finditer(
-        r'Impressora\s+\d+:\s*\n(.*?)(?=\n\s*Impressora\s+\d+:|\Z)',
+    # REQ 3: Extrai subseção "Dispositivos POS brutos" se existir
+    pos_match = re.search(
+        r'Dispositivos\s+POS\s+brutos\s*\n\s*={5,}\s*\n(.*?)(?=\n\s*={5,}\s*\n|\Z)',
         conteudo_impressoras,
-        re.DOTALL
+        re.DOTALL | re.IGNORECASE
+    )
+    if pos_match:
+        pos_conteudo = pos_match.group(1)
+        # Parseia cada linha de dispositivo POS
+        for linha in pos_conteudo.splitlines():
+            linha = linha.strip()
+            if linha and not linha.startswith("="):
+                dispositivos_pos.append({
+                    "Local": local,
+                    "Dispositivo_POS": sanitizar_valor(linha),
+                    "Data_Snapshot": data_snapshot
+                })
+
+    impressoras_matches = re.finditer(
+        r'Impressora\s+\d+:\s*\n(.*?)(?=\n\s*(?:Impressora\s+\d+:|Dispositivos\s+POS\s+brutos|={5,}|\Z))',
+        conteudo_impressoras,
+        re.DOTALL | re.IGNORECASE
     )
 
     for match in impressoras_matches:
         bloco_impressora = match.group(1)
 
-        nome_match = re.search(r'Nome\s*:\s*(.+)', bloco_impressora)
+        nome_match = re.search(r'Nome\s*:\s*([^\n]+)', bloco_impressora)
         nome = nome_match.group(1).strip() if nome_match else ""
 
-        # CORREÇÃO FASE 1: Regex corrigida. Antes exigia literalmente "SNMP".
-        # Agora aceita qualquer sufixo entre parênteses ou nenhum sufixo.
-        # Exemplos aceitos: "Serial: ABC", "Serial (SNMP): ABC", "Serial (MAC): ABC"
-        serial_match = re.search(r'Serial\s*(?:\([^)]+\))?\s*:\s*(.+)', bloco_impressora)
+        # Captura apenas até o final da linha: usa [ \t]* (espaço/tab) após os dois pontos para não cruzar newlines
+        serial_match = re.search(r'Serial\s*(?:\([^)]+\))?\s*:[ \t]*([^\n]*)', bloco_impressora)
         serial = serial_match.group(1).strip() if serial_match else ""
 
-        # Mesmo ajuste para o Modelo
-        modelo_match = re.search(r'Modelo\s*(?:\([^)]+\))?\s*:\s*(.+)', bloco_impressora)
+        modelo_match = re.search(r'Modelo\s*(?:\([^)]+\))?\s*:\s*([^\n]+)', bloco_impressora)
         modelo = modelo_match.group(1).strip() if modelo_match else ""
 
-        ip_match = re.search(r'IP\s*:\s*(.+)', bloco_impressora)
+        ip_match = re.search(r'IP\s*:\s*([^\n]*)', bloco_impressora)
         ip = ip_match.group(1).strip() if ip_match else ""
 
-        # SANITIZAÇÃO: Remove caracteres de controle ilegais
+        # SANITIZAÇÃO
         nome = sanitizar_valor(nome)
         serial = sanitizar_valor(serial)
         modelo = sanitizar_valor(modelo)
         ip = sanitizar_valor(ip)
 
-        # CORREÇÃO FASE 1: Validação Case-Insensitive de seriais inválidos
         serial_normalizado = serial.strip().lower() if isinstance(serial, str) else ""
         if serial_normalizado in SERIAIS_INVALIDOS:
             continue
 
         if nome:
+            # REQ 3: Classificação automática Física vs Virtual
+            tipo_impressora = classificar_impressora(nome)
+            
             impressoras.append({
                 "Local": local,
                 "Nome_Impressora": nome,
                 "Modelo_Impressora": modelo,
                 "Serial_Impressora": serial,
                 "IP_Impressora": ip,
+                "Tipo_Impressora": tipo_impressora,  # REQ 3: "Fisica" ou "Virtual"
                 "Data_Snapshot": data_snapshot
             })
 
-    return impressoras
+    return impressoras, dispositivos_pos
 
 def processar_perifericos(lista_snapshots_brutos):
-    """
-    Processa todos os snapshots e extrai monitores e impressoras.
-    Com proteções adicionais para evitar erros em DataFrames vazios.
-    """
     todos_monitores = []
     todas_impressoras = []
+    todos_dispositivos_pos = []  # REQ 3
 
-    # Proteção: se lista estiver vazia ou None, retorna DataFrames vazios
     if not lista_snapshots_brutos:
-        return pd.DataFrame(), pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
     for snap in lista_snapshots_brutos:
         try:
@@ -398,25 +465,26 @@ def processar_perifericos(lista_snapshots_brutos):
             monitores = parsear_monitores_do_snapshot(snap["conteudo"], local, usuario, data_snapshot)
             todos_monitores.extend(monitores)
 
-            impressoras = parsear_impressoras_do_snapshot(snap["conteudo"], local, data_snapshot)
+            impressoras, dispositivos_pos = parsear_impressoras_do_snapshot(snap["conteudo"], local, data_snapshot)
             todas_impressoras.extend(impressoras)
+            todos_dispositivos_pos.extend(dispositivos_pos)
 
         except Exception as e:
             st.warning(f"⚠️ Erro ao processar periféricos do arquivo {snap.get('nome_arquivo', 'Desconhecido')}: {e}")
 
-    # Processa Monitores com proteção
+    # Processa Monitores
     df_monitores = pd.DataFrame()
     if todos_monitores:
         df_monitores = pd.DataFrame(todos_monitores)
         if not df_monitores.empty and 'Data_Snapshot' in df_monitores.columns:
             df_monitores = df_monitores.sort_values(by="Data_Snapshot", ascending=False)
-            if 'Serial_Monitor' in df_monitores.columns:
-                df_monitores = df_monitores.drop_duplicates(subset=["Serial_Monitor"], keep="first")
-            # CORREÇÃO FASE 1: fillna para evitar 'NaT' na tabela
+            # REQ 3: Deduplicação por Identificador_Unico (prioriza ID_Unico)
+            if 'Identificador_Unico' in df_monitores.columns:
+                df_monitores = df_monitores.drop_duplicates(subset=["Identificador_Unico"], keep="first")
             df_monitores["Data_Snapshot_Str"] = df_monitores["Data_Snapshot"].dt.strftime("%d/%m/%Y %H:%M").fillna('Sem Info')
             df_monitores = df_monitores.reset_index(drop=True)
 
-    # Processa Impressoras com proteção
+    # Processa Impressoras
     df_impressoras = pd.DataFrame()
     if todas_impressoras:
         df_impressoras = pd.DataFrame(todas_impressoras)
@@ -424,46 +492,43 @@ def processar_perifericos(lista_snapshots_brutos):
             df_impressoras = df_impressoras.sort_values(by="Data_Snapshot", ascending=False)
             if 'Serial_Impressora' in df_impressoras.columns:
                 df_impressoras = df_impressoras.drop_duplicates(subset=["Serial_Impressora"], keep="first")
-            # CORREÇÃO FASE 1: fillna para evitar 'NaT' na tabela
             df_impressoras["Data_Snapshot_Str"] = df_impressoras["Data_Snapshot"].dt.strftime("%d/%m/%Y %H:%M").fillna('Sem Info')
             df_impressoras = df_impressoras.reset_index(drop=True)
 
-    return df_monitores, df_impressoras
+    # Processa Dispositivos POS - REQ 3
+    df_pos = pd.DataFrame()
+    if todos_dispositivos_pos:
+        df_pos = pd.DataFrame(todos_dispositivos_pos)
+        if not df_pos.empty and 'Data_Snapshot' in df_pos.columns:
+            df_pos = df_pos.sort_values(by="Data_Snapshot", ascending=False)
+            df_pos["Data_Snapshot_Str"] = df_pos["Data_Snapshot"].dt.strftime("%d/%m/%Y %H:%M").fillna('Sem Info')
+            df_pos = df_pos.reset_index(drop=True)
+
+    return df_monitores, df_impressoras, df_pos
 
 # ==============================================================================
-# PARSER DO INVENTÁRIO GB (LÓGICA ORIGINAL PRESERVADA)
+# PARSER DO INVENTÁRIO GB (MANTIDO)
 # ==============================================================================
-
 def parsear_data_iso(data_str):
-    """
-    Converte strings de data para objetos datetime do pandas.
-    """
     if pd.isna(data_str) or not isinstance(data_str, str):
         return pd.NaT
-
     data_str = data_str.strip()
-
     if re.match(r"^\d{4}-\d{2}-\d{2}$", data_str):
         try:
             return pd.to_datetime(data_str, format="%Y-%m-%d")
         except ValueError:
             pass
-
     if re.match(r"^\d{2}/\d{2}/\d{4}$", data_str):
         try:
             return pd.to_datetime(data_str, format="%d/%m/%Y")
         except ValueError:
             pass
-
     try:
         return pd.to_datetime(data_str, dayfirst=True)
     except Exception:
         return pd.NaT
 
 def processar_planilha_gb(df_bruto):
-    """
-    Processa o DataFrame bruto lido da planilha Google Sheets (Aba PDV).
-    """
     if df_bruto.empty:
         return pd.DataFrame()
 
@@ -515,22 +580,14 @@ def processar_planilha_gb(df_bruto):
         return "🟢 Válida"
 
     df['Status_Garantia'] = df['Dias_Restantes'].apply(get_status_garantia)
-
-    # CORREÇÃO FASE 1: fillna para evitar exibição de 'NaT' na tabela
     df['Data_Garantia_Str'] = df['Data_Garantia'].dt.strftime('%d/%m/%Y').fillna('Sem Info')
 
     return df
 
 # ==============================================================================
-# PARSER DE CELULARES ADMINISTRATIVOS (NOVO)
+# PARSER DE CELULARES ADMINISTRATIVOS (MANTIDO)
 # ==============================================================================
-
 def _extrair_responsavel(nome_dispositivo):
-    """
-    Extrai o responsável (usuário ou loja) do nome do dispositivo.
-    Regra: sufixo após o separador " - " (ex: "14120 - Vanusa" → "Vanusa").
-    Sem separador, retorna string vazia.
-    """
     if not nome_dispositivo or not isinstance(nome_dispositivo, str):
         return ""
     if " - " in nome_dispositivo:
@@ -538,54 +595,28 @@ def _extrair_responsavel(nome_dispositivo):
     return ""
 
 def _extrair_ipv4(ip_local):
-    """
-    A planilha envia 'IP Local' no formato "IPv6,IPv4".
-    Extrai apenas o IPv4 para exibição (ex: "192.168.15.197").
-
-    CORREÇÃO FASE 1: Usa regex robusta para extrair IPv4 em qualquer contexto
-    (ex: "Gateway: 192.168.1.1, DNS: 8.8.8.8" retorna o primeiro IPv4 encontrado).
-    """
     if not ip_local or not isinstance(ip_local, str):
         return ""
-
-    # Regex para validar IPv4 (4 octetos separados por ponto)
     match = re.search(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b', ip_local)
     return match.group(0) if match else ""
 
 def parsear_data_envio(data_str):
-    """
-    Converte 'Data do Último Envio dos Dados' (ex: "14/08/2026, 14:35:55")
-    para datetime timezone-aware (UTC-3). Retorna pd.NaT se inválida.
-    """
     if pd.isna(data_str) or not isinstance(data_str, str):
         return pd.NaT
-
     data_str = data_str.strip().replace(", ", " ").replace(",", " ")
-
     for fmt in ("%d/%m/%Y %H:%M:%S", "%d/%m/%Y %H:%M", "%d/%m/%Y"):
         try:
             return TZ_BR.localize(datetime.strptime(data_str, fmt))
         except ValueError:
             continue
-
     return pd.NaT
 
 def processar_planilha_celulares(df_bruto):
-    """
-    Processa o DataFrame bruto da planilha de Celulares Administrativos.
-    Aplica a MESMA lógica de categorização do Inventário GB:
-    - Local: código BPCS (coluna 'Identificação') → config.MAPEAMENTO_BPCS_LOCAL,
-      com fillna('Desconhecido') para códigos ausentes (ex: linha "teste").
-    - Responsável: sufixo após " - " em 'Nome do dispositivo'.
-    - Status de comunicação: mesma regra de negócio dos computadores
-      (config.DIAS_LIMITE_ATRASO = 30 dias) sobre a data do último envio.
-    """
     if df_bruto.empty:
         return pd.DataFrame()
 
     df = df_bruto.copy()
 
-    # --- LOCAL (categorização BPCS, idêntica ao GB) ---
     id_col = next((col for col in df.columns if col.strip().lower() in ('identificação', 'identificacao')), None)
     if not id_col:
         id_col = next((col for col in df.columns if 'identifica' in col.lower()), None)
@@ -598,7 +629,6 @@ def processar_planilha_celulares(df_bruto):
         df['Codigo_BPCS'] = ''
         df['Local'] = 'Desconhecido'
 
-    # --- NOME DO DISPOSITIVO + RESPONSÁVEL ---
     nome_col = next((col for col in df.columns if 'dispositivo' in col.lower()), None)
     if nome_col:
         df['Nome_Dispositivo'] = df[nome_col].astype(str).str.strip()
@@ -608,7 +638,6 @@ def processar_planilha_celulares(df_bruto):
 
     df['Responsavel'] = df['Nome_Dispositivo'].apply(_extrair_responsavel)
 
-    # --- CAMPOS TÉCNICOS (sanitização Camada 2) ---
     def _coluna_texto(col, padrao=''):
         if col:
             return (
@@ -636,19 +665,12 @@ def processar_planilha_celulares(df_bruto):
     df['IP_Local'] = _coluna_texto(ip_col).apply(_extrair_ipv4)
     df['Hostname'] = _coluna_texto(hostname_col)
 
-    # --- DATA DO ÚLTIMO ENVIO + STATUS (mesma regra dos 30 dias) ---
     data_col = next((col for col in df.columns if 'ultimo envio' in col.lower() or 'último envio' in col.lower()), None)
     if data_col:
         df['Data_Ultimo_Envio'] = df[data_col].apply(parsear_data_envio)
     else:
         df['Data_Ultimo_Envio'] = pd.to_datetime(pd.Series([pd.NaT] * len(df), index=df.index))
 
-    # CORREÇÃO FASE 2 (BUG CRÍTICO - TypeError tz-naive vs tz-aware):
-    # O novo formato da planilha NÃO tem a coluna de data, então o fallback
-    # acima cria uma Série datetime tz-NAIVE. Subtrair dela o `hoje` (tz-aware)
-    # derruba o app no pandas 3.x com:
-    # "TypeError: Cannot subtract tz-naive and tz-aware datetime-like objects".
-    # Normaliza o dtype e garante tz-aware (mesmo padrão de processar_planilha_gb).
     df['Data_Ultimo_Envio'] = pd.to_datetime(df['Data_Ultimo_Envio'], errors='coerce')
     if df['Data_Ultimo_Envio'].dt.tz is None:
         df['Data_Ultimo_Envio'] = df['Data_Ultimo_Envio'].dt.tz_localize(TZ_BR)
@@ -656,10 +678,6 @@ def processar_planilha_celulares(df_bruto):
     hoje = pd.Timestamp.now(tz=TZ_BR).normalize()
     df['Dias_Sem_Comunicacao'] = (hoje - df['Data_Ultimo_Envio']).dt.days
 
-    # CORREÇÃO FASE 2 (FALLBACK DE DADOS): sem coluna de data, todos os dias
-    # seriam NaN ("⚪ Sem Info"). O novo formato da planilha já traz a coluna
-    # "Dias sem comunicação" calculada — usa ela quando a data não existe.
-    # A lógica original (cálculo pela data) é preservada quando a coluna existe.
     if not data_col:
         dias_col = next((col for col in df.columns if 'dias sem comunica' in col.lower()), None)
         if dias_col:
@@ -673,11 +691,8 @@ def processar_planilha_celulares(df_bruto):
         return "🟢 OK"
 
     df['Status_Comunicacao'] = df['Dias_Sem_Comunicacao'].apply(get_status_comunicacao)
-
-    # CORREÇÃO FASE 1: fillna('Sem Info') em vez de fillna('') para melhor UX na tabela
     df['Data_Ultimo_Envio_Str'] = df['Data_Ultimo_Envio'].dt.strftime('%d/%m/%Y %H:%M').fillna('Sem Info')
 
-    # --- ORDENAÇÃO (mais recentes primeiro, como nas demais abas) ---
     df = df.sort_values(by="Data_Ultimo_Envio", ascending=False, na_position='last')
 
     colunas_ordem = [

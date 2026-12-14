@@ -11,60 +11,459 @@ import sheets_client
 import parser
 
 # ==============================================================================
-# CONFIGURAÇÃO DA PÁGINA E TEMA
+# CONFIGURAÇÃO DA PÁGINA — REQ 5: ENTERPRISE DARK
 # ==============================================================================
 st.set_page_config(
     page_title=f"{config.NOME_EMPRESA} - {config.NOME_SISTEMA}",
-    page_icon="💻",
+    page_icon="🖥️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
 # ==============================================================================
-# MELHORIA 2: TEMA PLOTLY PERSONALIZADO (FUNÇÃO CENTRALIZADORA)
+# CSS CUSTOMIZADO ENTERPRISE DARK — REQ 5
+# ==============================================================================
+st.markdown(f"""
+<style>
+    /* ===== VARIÁVEIS CSS PARA CONSISTÊNCIA ===== */
+    :root {{
+        --fundo-app: {config.CORES['fundo_app']};
+        --fundo-card: {config.CORES['fundo_card']};
+        --fundo-input: {config.CORES['fundo_input']};
+        --fundo-sidebar: {config.CORES['fundo_sidebar']};
+        --borda: {config.CORES['borda']};
+        --texto-principal: {config.CORES['texto_principal']};
+        --texto-secundario: {config.CORES['texto_secundario']};
+        --texto-mudo: {config.CORES['texto_mudo']};
+        --primaria: {config.CORES['primaria']};
+        --primaria-hover: {config.CORES['primaria_hover']};
+        --primaria-fundo: {config.CORES['primaria_fundo']};
+        --verde-ativo: {config.CORES['verde_ativo']};
+        --verde-fundo: {config.CORES['verde_fundo']};
+        --amarelo-atencao: {config.CORES['amarelo_atencao']};
+        --amarelo-fundo: {config.CORES['amarelo_fundo']};
+        --vermelho-critico: {config.CORES['vermelho_critico']};
+        --vermelho-fundo: {config.CORES['vermelho_fundo']};
+        --radius: 6px;
+        --borda-fina: 1px solid var(--borda);
+        --sombra: 0 2px 8px rgba(0,0,0,0.25);
+        --sombra-hover: 0 4px 16px rgba(37,99,235,0.15);
+    }}
+
+    /* ===== RESET GLOBAL ===== */
+    .stApp {{
+        background-color: var(--fundo-app);
+        color: var(--texto-principal);
+    }}
+
+    /* Remove padding extra do container principal */
+    .main .block-container {{
+        padding-top: 1.5rem;
+        padding-bottom: 2rem;
+        max-width: 100%;
+    }}
+
+    /* ===== SIDEBAR ===== */
+    section[data-testid="stSidebar"] {{
+        background-color: var(--fundo-sidebar);
+        border-right: var(--borda-fina);
+        padding-top: 1rem;
+    }}
+    section[data-testid="stSidebar"] .stMarkdown h1,
+    section[data-testid="stSidebar"] .stMarkdown h2,
+    section[data-testid="stSidebar"] .stMarkdown h3 {{
+        color: var(--primaria) !important;
+    }}
+    section[data-testid="stSidebar"] label {{
+        color: var(--texto-secundario) !important;
+        font-size: 0.85rem !important;
+        font-weight: 500;
+    }}
+    section[data-testid="stSidebar"] .stMultiSelect div[data-baseweb="select"] > div {{
+        background-color: var(--fundo-input) !important;
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+    }}
+    section[data-testid="stSidebar"] .stTextInput input {{
+        background-color: var(--fundo-input) !important;
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+        color: var(--texto-principal) !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button {{
+        background-color: var(--primaria) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: var(--radius) !important;
+        font-weight: 600 !important;
+        width: 100% !important;
+        padding: 0.6rem 1rem !important;
+        transition: all 0.2s ease !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button:hover {{
+        background-color: var(--primaria-hover) !important;
+        box-shadow: var(--sombra-hover) !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{
+        background-color: transparent !important;
+        color: var(--texto-secundario) !important;
+        border: var(--borda-fina) !important;
+    }}
+    section[data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {{
+        background-color: var(--fundo-input) !important;
+        border-color: var(--primaria) !important;
+        color: var(--primaria) !important;
+    }}
+    section[data-testid="stSidebar"] hr {{
+        border-color: var(--borda) !important;
+        margin: 1rem 0 !important;
+    }}
+    section[data-testid="stSidebar"] .stExpander {{
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+        background-color: var(--fundo-card) !important;
+    }}
+    section[data-testid="stSidebar"] .stExpander summary {{
+        color: var(--texto-principal) !important;
+        font-weight: 600 !important;
+    }}
+
+    /* ===== TABS PRINCIPAIS ===== */
+    .stTabs [data-baseweb="tab-list"] {{
+        gap: 4px;
+        background-color: var(--fundo-card);
+        border-radius: var(--radius);
+        padding: 4px;
+        border: var(--borda-fina);
+        margin-bottom: 1.5rem;
+    }}
+    .stTabs [data-baseweb="tab"] {{
+        background-color: transparent !important;
+        color: var(--texto-secundario) !important;
+        border-radius: calc(var(--radius) - 2px) !important;
+        padding: 0.75rem 1.25rem !important;
+        font-weight: 500 !important;
+        font-size: 0.9rem !important;
+        transition: all 0.2s ease !important;
+        border: none !important;
+    }}
+    .stTabs [data-baseweb="tab"]:hover {{
+        background-color: var(--fundo-input) !important;
+        color: var(--texto-principal) !important;
+    }}
+    .stTabs [aria-selected="true"] {{
+        background-color: var(--primaria) !important;
+        color: white !important;
+        box-shadow: var(--sombra) !important;
+    }}
+
+    /* ===== CARDS DE MÉTRICA (KPIs) ===== */
+    .metric-card {{
+        background-color: var(--fundo-card);
+        border: var(--borda-fina);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+        text-align: center;
+        box-shadow: var(--sombra);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }}
+    .metric-card:hover {{
+        transform: translateY(-2px);
+        box-shadow: var(--sombra-hover);
+        border-color: var(--primaria);
+    }}
+    .metric-card .icon {{
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+        line-height: 1;
+    }}
+    .metric-card .label {{
+        color: var(--texto-secundario);
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+    }}
+    .metric-card .value {{
+        color: var(--primaria);
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 0.5rem;
+    }}
+    .metric-card .value.warning {{ color: var(--amarelo-atencao); }}
+    .metric-card .value.critical {{ color: var(--vermelho-critico); }}
+    .metric-card .value.ok {{ color: var(--verde-ativo); }}
+
+    /* ===== BADGES ===== */
+    .badge {{
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+    }}
+    .badge-ativo {{ background: var(--verde-fundo); color: var(--verde-ativo); border: 1px solid var(--verde-ativo); }}
+    .badge-atencao {{ background: var(--amarelo-fundo); color: var(--amarelo-atencao); border: 1px solid var(--amarelo-atencao); }}
+    .badge-offline {{ background: var(--vermelho-fundo); color: var(--vermelho-critico); border: 1px solid var(--vermelho-critico); }}
+    .badge-divergencia {{ background: var(--amarelo-fundo); color: var(--amarelo-atencao); border: 1px solid var(--amarelo-atencao); }}
+    .badge-ok {{ background: var(--verde-fundo); color: var(--verde-ativo); border: 1px solid var(--verde-ativo); }}
+    .badge-primary {{ background: var(--primaria-fundo); color: var(--primaria); border: 1px solid var(--primaria); }}
+
+    /* ===== FICHA TÉCNICA - PAINEL LATERAL DE DETALHE ===== */
+    .detail-panel {{
+        background-color: var(--fundo-card);
+        border: var(--borda-fina);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        margin-top: 1rem;
+    }}
+    .detail-section {{
+        margin-bottom: 1.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: var(--borda-fina);
+    }}
+    .detail-section:last-child {{
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+    }}
+    .detail-section h4 {{
+        color: var(--primaria);
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }}
+    .detail-row {{
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 0.5rem;
+        flex-wrap: wrap;
+    }}
+    .detail-field {{
+        flex: 1;
+        min-width: 200px;
+    }}
+    .detail-field-label {{
+        color: var(--texto-mudo);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
+    }}
+    .detail-field-value {{
+        color: var(--texto-principal);
+        font-size: 0.9rem;
+        font-weight: 500;
+        word-break: break-word;
+    }}
+    .detail-field-value a {{
+        color: var(--primaria);
+        text-decoration: none;
+    }}
+    .detail-field-value a:hover {{
+        text-decoration: underline;
+    }}
+
+    /* ===== BOTÕES DE AÇÃO RÁPIDA (RUSTDESK/ANYDESK) ===== */
+    .action-buttons {{
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.5rem;
+    }}
+    .action-btn {{
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: var(--radius);
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+    }}
+    .action-btn.rustdesk {{
+        background: var(--verde-fundo);
+        color: var(--verde-ativo);
+        border: 1px solid var(--verde-ativo);
+    }}
+    .action-btn.rustdesk:hover {{
+        background: var(--verde-ativo);
+        color: white;
+    }}
+    .action-btn.anydesk {{
+        background: var(--primaria-fundo);
+        color: var(--primaria);
+        border: 1px solid var(--primaria);
+    }}
+    .action-btn.anydesk:hover {{
+        background: var(--primaria);
+        color: white;
+    }}
+    .action-btn.copy {{
+        background: var(--fundo-input);
+        color: var(--texto-secundario);
+        border: var(--borda-fina);
+    }}
+    .action-btn.copy:hover {{
+        background: var(--primaria-fundo);
+        color: var(--primaria);
+        border-color: var(--primaria);
+    }}
+    .action-btn.copied {{
+        background: var(--verde-ativo) !important;
+        color: white !important;
+        border-color: var(--verde-ativo) !important;
+    }}
+
+    /* ===== INPUTS GERAIS ===== */
+    .stTextInput input,
+    .stMultiSelect div[data-baseweb="select"] > div,
+    .stSelectbox div[data-baseweb="select"] > div {{
+        background-color: var(--fundo-input) !important;
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+        color: var(--texto-principal) !important;
+    }}
+    .stTextInput input:focus,
+    .stMultiSelect div[data-baseweb="select"] > div:focus-within {{
+        border-color: var(--primaria) !important;
+        box-shadow: 0 0 0 2px var(--primia-fundo) !important;
+    }}
+
+    /* ===== DATAFRAME / TABELAS ===== */
+    .stDataFrame {{
+        background-color: var(--fundo-card) !important;
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+        overflow: hidden;
+    }}
+    .stDataFrame [data-testid="stTable"] {{
+        background-color: var(--fundo-card) !important;
+    }}
+    /* Cabeçalho da tabela */
+    .stDataFrame th {{
+        background-color: var(--fundo-input) !important;
+        color: var(--texto-secundario) !important;
+        font-weight: 600 !important;
+        font-size: 0.8rem !important;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: var(--borda-fina) !important;
+    }}
+    .stDataFrame td {{
+        border-bottom: 1px solid rgba(37, 42, 52, 0.5) !important;
+        font-size: 0.85rem !important;
+    }}
+    .stDataFrame tr:hover td {{
+        background-color: rgba(37, 99, 235, 0.05) !important;
+    }}
+
+    /* ===== EXPANDERS ===== */
+    .stExpander {{
+        border: var(--borda-fina) !important;
+        border-radius: var(--radius) !important;
+        background-color: var(--fundo-card) !important;
+    }}
+    .stExpander summary {{
+        color: var(--texto-principal) !important;
+        font-weight: 600 !important;
+    }}
+    .stExpander summary:hover {{
+        color: var(--primaria) !important;
+    }}
+
+    /* ===== ALERTAS E MENSAGENS ===== */
+    .stAlert {{
+        border-radius: var(--radius) !important;
+        border: var(--borda-fina) !important;
+    }}
+    .stAlert[data-baseweb="notification"] {{
+        background-color: var(--fundo-card) !important;
+    }}
+
+    /* ===== SCROLLBAR PERSONALIZADA ===== */
+    ::-webkit-scrollbar {{
+        width: 8px;
+        height: 8px;
+    }}
+    ::-webkit-scrollbar-track {{
+        background: var(--fundo-app);
+    }}
+    ::-webkit-scrollbar-thumb {{
+        background: var(--borda);
+        border-radius: 4px;
+    }}
+    ::-webkit-scrollbar-thumb:hover {{
+        background: var(--texto-mudo);
+    }}
+
+    /* ===== ANIMAÇÕES ===== */
+    @keyframes fadeIn {{
+        from {{ opacity: 0; transform: translateY(8px); }}
+        to {{ opacity: 1; transform: translateY(0); }}
+    }}
+    .stTabs [data-baseweb="tab-panel"] {{
+        animation: fadeIn 0.3s ease;
+    }}
+
+    /* ===== TIMESTAMP GLOBAL ===== */
+    .timestamp-global {{
+        color: var(--texto-secundario);
+        font-size: 0.85rem;
+        font-style: italic;
+        margin-bottom: 1.5rem;
+        padding: 0.75rem 1rem;
+        background-color: var(--fundo-card);
+        border-radius: var(--radius);
+        border-left: 3px solid var(--primaria);
+        display: inline-block;
+    }}
+
+    /* ===== DIVIDER ===== */
+    hr {{
+        border: none !important;
+        border-top: var(--borda-fina) !important;
+        margin: 1.5rem 0 !important;
+    }}
+
+    /* ===== RESPONSIVO ===== */
+    @media (max-width: 1200px) {{
+        .metric-card .value {{ font-size: 1.75rem; }}
+        .detail-row {{ flex-direction: column; gap: 0.5rem; }}
+        .detail-field {{ min-width: 100%; }}
+    }}
+</style>
+""", unsafe_allow_html=True)
+
+# ==============================================================================
+# FUNÇÕES UTILITÁRIAS
 # ==============================================================================
 def apply_dashboard_theme(fig):
-    """
-    Aplica o tema premium (Azul Petróleo + Ciano) a qualquer gráfico Plotly.
-    Substitui chamadas manuais repetidas de fig.update_layout().
-    
-    Args:
-        fig: Objeto plotly Figure (px.bar, px.line, px.pie, go.Figure, etc.)
-    
-    Returns:
-        fig: Mesmo objeto com tema aplicado
-    """
     fig.update_layout(config.PLOTLY_TEMPLATE_CONFIG['layout'])
     return fig
 
-# ==============================================================================
-# MELHORIA 3: BADGES E METRIC CARDS (IDENTIDADE VISUAL PREMIUM)
-# ==============================================================================
 def get_status_badge(valor, label=""):
-    """
-    Gera um badge HTML colorido baseado nos thresholds do config.py.
-    
-    Thresholds (config.THRESHOLDS_BADGES):
-        - VERDE: valor < 5
-        - AMARELO: 5 <= valor <= 10
-        - VERMELHO: valor > 10
-    
-    Args:
-        valor (int/float): Valor numérico para coloração
-        label (str): Texto opcional antes do valor
-    
-    Returns:
-        str: HTML do badge estilizado
-    """
     thresholds = config.THRESHOLDS_BADGES
-    
     if valor < thresholds['verde']:
         cor = config.CORES_BADGES['verde']
     elif valor <= thresholds['amarelo']:
         cor = config.CORES_BADGES['amarelo']
     else:
         cor = config.CORES_BADGES['vermelho']
-    
     return f"""
     <span style="
         background-color: {cor['fundo']};
@@ -79,62 +478,23 @@ def get_status_badge(valor, label=""):
     ">{label} {valor}</span>
     """
 
-def render_metric_card(titulo, valor, icone=None, badge_valor=None, badge_label=""):
-    """
-    Renderiza um card de métrica premium com ícone e badge opcional.
-    
-    Args:
-        titulo (str): Título da métrica
-        valor: Valor principal (pode ser str ou numérico)
-        icone (str): Emoji/ícone (usa config.ICONES_KPI se None)
-        badge_valor (int/float): Valor para badge colorido (opcional)
-        badge_label (str): Label do badge
-    
-    Returns:
-        str: HTML do card estilizado
-    """
+def render_metric_card(titulo, valor, icone=None, badge_valor=None, badge_label="", valor_classe=""):
     if icone is None:
         icone = config.ICONES_KPI.get('default', '📊')
-    
     badge_html = ""
     if badge_valor is not None:
         badge_html = get_status_badge(badge_valor, badge_label)
-    
+    classe_valor = f" {valor_classe}" if valor_classe else ""
     return f"""
     <div class="metric-card">
-        <div style="font-size: 2.2em; margin-bottom: 10px;">{icone}</div>
-        <div style="
-            color: {config.CORES['texto_secundario']};
-            font-size: 0.9em;
-            margin-bottom: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        ">{titulo}</div>
-        <div style="
-            color: {config.CORES['ciano_destaque']};
-            font-size: 2em;
-            font-weight: bold;
-            margin-bottom: 8px;
-        ">{valor}</div>
+        <div class="icon">{icone}</div>
+        <div class="label">{titulo}</div>
+        <div class="value{classe_valor}">{valor}</div>
         {badge_html}
     </div>
     """
 
-# ==============================================================================
-# MELHORIA 6: SAFE LOAD DATA (SPINNERS + TRATAMENTO DE ERROS)
-# ==============================================================================
 def safe_load_data(loader_func, data_name, *args, **kwargs):
-    """
-    Carrega dados com spinner e tratamento de erros amigável em PT-BR.
-    
-    Args:
-        loader_func: Função de carregamento a ser executada
-        data_name (str): Nome amigável dos dados para mensagens
-        *args, **kwargs: Argumentos passados à função
-    
-    Returns:
-        tuple: (resultado, erro) onde erro é None se sucesso
-    """
     try:
         with st.spinner(f"🔄 Carregando {data_name}..."):
             resultado = loader_func(*args, **kwargs)
@@ -144,95 +504,25 @@ def safe_load_data(loader_func, data_name, *args, **kwargs):
         st.warning("💡 Verifique sua conexão com a internet e as credenciais no arquivo .env")
         return None, str(e)
 
-# ==============================================================================
-# FUNÇÃO UTILITÁRIA: SANITIZAÇÃO PARA EXCEL
-# ==============================================================================
 def sanitizar_para_excel(df):
-    """
-    Remove caracteres de controle ilegais do openpyxl de todas as colunas
-    de string do DataFrame. Preserva emojis e caracteres Unicode válidos.
-    
-    Caracteres removidos (ilegais no XML 1.0 usado pelo Excel):
-    - \x00-\x08: Nulos e caracteres de controle básicos
-    - \x0b-\x0c: Tabulação vertical e form feed
-    - \x0e-\x1f: Caracteres de controle ASCII
-    - \x7f-\x9f: DEL e caracteres C1 de controle
-    
-    Caracteres preservados:
-    - \t (0x09), \n (0x0A), \r (0x0D): Tab, newline, carriage return
-    - Emojis (🟢, 🔴, ️, etc.)
-    - Caracteres Unicode válidos (acentos, símbolos, etc.)
-    """
     if df is None or df.empty:
         return df
-    
     df_limpo = df.copy()
-    
-    # Regex do openpyxl para caracteres ilegais em XML 1.0
-    # Remove apenas caracteres de controle, preserva \t, \n, \r e emojis
     illegal_char_regex = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]')
-    
     for col in df_limpo.columns:
         if df_limpo[col].dtype == 'object':
             df_limpo[col] = df_limpo[col].apply(
                 lambda x: illegal_char_regex.sub('', str(x)) if pd.notna(x) and isinstance(x, str) else x
             )
-    
     return df_limpo
 
-# ==============================================================================
-# FUNÇÃO UTILITÁRIA: INICIALIZAÇÃO SEGURA DE SESSION_STATE
-# ==============================================================================
 def _garantir_session(key, valor_padrao):
-    """
-    Garante que a chave exista no st.session_state sem sobrescrever valores existentes.
-    CORREÇÃO FASE 1: permite que filtros persistam entre mudanças de aba e recarregamentos.
-    Usa None como sentinela para multiselect (distingue 'nunca inicializado' de 'lista vazia').
-    """
     if key not in st.session_state:
         st.session_state[key] = valor_padrao
 
-# ==============================================================================
-# FUNÇÃO UTILITÁRIA: DETECÇÃO SEGURA DA COLUNA DE MODELO (GB)
-# ==============================================================================
-def _detectar_coluna_modelo_gb(df):
-    """
-    CORREÇÃO FASE 2 (BUG: coluna duplicada na aba GB):
-    A busca original ('modelo' ou 'equipamento' no nome da coluna) capturava
-    'Tipo_Equipamento' — coluna que JÁ faz parte da lista de exibição —,
-    gerando duas colunas 'Tipo' na tabela e na exportação Excel.
-    Agora as colunas base são excluídas explicitamente da busca.
-    """
-    colunas_base = {
-        'local', 'codigo_bpcs', 'nome_dispositivo', 'tipo_equipamento',
-        'status_garantia', 'dias_restantes', 'data_garantia_str'
-    }
-    return next(
-        (
-            col for col in df.columns
-            if col.lower() not in colunas_base
-            and ('modelo' in col.lower() or 'equipamento' in col.lower())
-        ),
-        None
-    )
-
-# ==============================================================================
-# FUNÇÃO AUXILIAR: BOTÕES DE EXPORTAÇÃO (ELIMINA DUPLICAÇÃO)
-# ==============================================================================
 def criar_botoes_exportacao(df_display, prefixo_nome, sheet_name, chave_unico):
-    """
-    Cria botões de exportação CSV e Excel padronizados.
-    
-    Args:
-        df_display (pd.DataFrame): DataFrame já filtrado e renomeado para exibição
-        prefixo_nome (str): Prefixo do nome do arquivo (ex: 'inventario_administrativo')
-        sheet_name (str): Nome da aba no Excel
-        chave_unico (str): Chave única para evitar conflitos de widget
-    """
     col_exp1, col_exp2, _ = st.columns([1, 1, 4])
-    
     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    
     with col_exp1:
         csv = df_display.to_csv(index=False, sep=';', decimal=',').encode('utf-8-sig')
         st.download_button(
@@ -242,15 +532,12 @@ def criar_botoes_exportacao(df_display, prefixo_nome, sheet_name, chave_unico):
             mime="text/csv",
             key=f"csv_{chave_unico}"
         )
-    
     with col_exp2:
-        # SANITIZAÇÃO: Remove caracteres ilegais antes de exportar para Excel
         df_display_limpo = sanitizar_para_excel(df_display)
         output = io.BytesIO()
         with pd.ExcelWriter(output, engine='openpyxl') as writer:
             df_display_limpo.to_excel(writer, index=False, sheet_name=sheet_name)
         excel_data = output.getvalue()
-        
         st.download_button(
             label="📊 Baixar Excel",
             data=excel_data,
@@ -260,201 +547,44 @@ def criar_botoes_exportacao(df_display, prefixo_nome, sheet_name, chave_unico):
         )
 
 # ==============================================================================
-# MELHORIA 1: CSS PREMIUM EXPANDIDO (TEMA AZUL PETRÓLEO + CIANO)
-# ==============================================================================
-st.markdown(f"""
-<style>
-    /* Fundo principal e texto */
-    .stApp {{
-        background-color: {config.CORES['fundo_app']};
-        color: {config.CORES['texto_principal']};
-    }}
-    
-    /* Sidebar */
-    section[data-testid="stSidebar"] {{
-        background-color: {config.CORES['fundo_sidebar']};
-        border-right: 1px solid {config.CORES['borda']};
-    }}
-    
-    /* Cards de Métricas (KPIs) - Streamlit nativo */
-    div[data-testid="stMetric"] {{
-        background-color: {config.CORES['fundo_card']};
-        border: 1px solid {config.CORES['borda']};
-        padding: 15px;
-        border-radius: 8px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-    }}
-    
-    div[data-testid="stMetricLabel"] {{
-        color: {config.CORES['texto_secundario']};
-        font-size: 0.9em;
-    }}
-    
-    div[data-testid="stMetricValue"] {{
-        color: {config.CORES['ciano_destaque']};
-        font-weight: bold;
-    }}
-    
-    /* MELHORIA 3: Metric Cards Customizados */
-    .metric-card {{
-        background-color: {config.CORES['fundo_card']};
-        border: 1px solid {config.CORES['borda']};
-        border-radius: 12px;
-        padding: 20px;
-        text-align: center;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }}
-    
-    .metric-card:hover {{
-        transform: translateY(-3px);
-        box-shadow: 0 8px 16px rgba(5, 191, 219, 0.25);
-        border-color: {config.CORES['ciano_destaque']};
-    }}
-    
-    /* MELHORIA 1: Badges */
-    .badge {{
-        padding: 4px 12px;
-        border-radius: 12px;
-        font-size: 0.85em;
-        font-weight: bold;
-        display: inline-block;
-    }}
-    
-    /* Títulos */
-    h1, h2, h3 {{
-        color: {config.CORES['ciano_destaque']};
-    }}
-    
-    /* Botões Padrão */
-    .stButton>button {{
-        background-color: {config.CORES['azul_petroleo']};
-        color: white;
-        border: none;
-        border-radius: 5px;
-        transition: 0.3s;
-    }}
-    
-    .stButton>button:hover {{
-        background-color: {config.CORES['ciano_destaque']};
-        color: {config.CORES['fundo_app']};
-    }}
-    
-    /* Botão de Atualização (Destaque) */
-    div[data-testid="stSidebar"] .stButton>button {{
-        background-color: {config.CORES['ciano_destaque']};
-        color: {config.CORES['fundo_app']};
-        font-weight: bold;
-        width: 100%;
-    }}
-    
-    /* Placeholders de desenvolvimento */
-    .dev-placeholder {{
-        background-color: {config.CORES['fundo_card']};
-        border: 2px dashed {config.CORES['borda']};
-        padding: 40px;
-        border-radius: 10px;
-        text-align: center;
-        margin: 20px 0;
-    }}
-    
-    /* MELHORIA 1: Animações suaves */
-    @keyframes fadeIn {{
-        from {{ opacity: 0; transform: translateY(10px); }}
-        to {{ opacity: 1; transform: translateY(0); }}
-    }}
-    
-    .stTabs [data-baseweb="tab-list"] {{
-        gap: 8px;
-        border-bottom: 2px solid {config.CORES['borda']};
-    }}
-    
-    .stTabs [data-baseweb="tab"] {{
-        transition: all 0.3s ease;
-        border-radius: 8px 8px 0 0;
-        padding: 12px 24px;
-    }}
-    
-    .stTabs [data-baseweb="tab"]:hover {{
-        background-color: rgba(5, 191, 219, 0.1);
-    }}
-    
-    .stTabs [aria-selected="true"] {{
-        background-color: {config.CORES['azul_petroleo']} !important;
-        border-bottom: 3px solid {config.CORES['ciano_destaque']};
-    }}
-    
-    /* Timestamp global */
-    .timestamp-global {{
-        color: {config.CORES['texto_secundario']};
-        font-size: 0.9em;
-        font-style: italic;
-        margin-bottom: 20px;
-        padding: 8px 16px;
-        background-color: {config.CORES['fundo_card']};
-        border-radius: 6px;
-        border-left: 3px solid {config.CORES['ciano_destaque']};
-    }}
-</style>
-""", unsafe_allow_html=True)
-
-# ==============================================================================
-# MELHORIA 3: TIMESTAMP GLOBAL DE ÚLTIMA ATUALIZAÇÃO
-# ==============================================================================
-timestamp_atualizacao = datetime.now(pytz.timezone('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M:%S')
-st.markdown(f"""
-<div class="timestamp-global">
-    🕐 Última atualização: {timestamp_atualizacao} (Horário de Brasília)
-</div>
-""", unsafe_allow_html=True)
-
-# ==============================================================================
-# MELHORIA 7: CARREGAMENTO DOS DADOS COM CACHE NO PROCESSAMENTO
+# CACHE DE PROCESSAMENTO (MELHORIA 7)
 # ==============================================================================
 @st.cache_data(ttl=config.CACHE_TTL_CURTO, show_spinner=False)
 def _processar_snapshots_cached(snapshots_brutos):
-    """
-    MELHORIA 7: Cache no processamento pesado dos snapshots.
-    Evita reprocessar a cada interação do usuário (crítico em hardware antigo).
-    """
     if not snapshots_brutos:
-        return pd.DataFrame(), [], pd.DataFrame(), pd.DataFrame()
-    
+        return pd.DataFrame(), [], pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
     df_inv, log_dup = parser.processar_todos_snapshots(snapshots_brutos)
-    df_mon, df_imp = parser.processar_perifericos(snapshots_brutos)
-    return df_inv, log_dup, df_mon, df_imp
+    df_mon, df_imp, df_pos = parser.processar_perifericos(snapshots_brutos)
+    return df_inv, log_dup, df_mon, df_imp, df_pos
 
 @st.cache_data(ttl=config.CACHE_TTL_CURTO, show_spinner=False)
 def _processar_gb_cached(df_gb_bruto):
-    """MELHORIA 7: Cache no processamento da planilha GB."""
     if df_gb_bruto.empty:
         return pd.DataFrame()
     return parser.processar_planilha_gb(df_gb_bruto)
 
 @st.cache_data(ttl=config.CACHE_TTL_CURTO, show_spinner=False)
 def _processar_celulares_cached(df_cel_bruto):
-    """MELHORIA 7: Cache no processamento da planilha de celulares."""
     if df_cel_bruto.empty:
         return pd.DataFrame()
     return parser.processar_planilha_celulares(df_cel_bruto)
 
-# --- Carregamento com MELHORIA 6: safe_load_data + spinners ---
+# ==============================================================================
+# CARREGAMENTO DOS DADOS
+# ==============================================================================
 snapshots_brutos, erro_drive = safe_load_data(
     drive_client.carregar_snapshots_drive,
     "Snapshots do Google Drive"
 )
-
 if erro_drive:
     snapshots_brutos = []
 
-# Processamento com cache (Melhoria 7)
-df_inventario, log_duplicatas, df_monitores, df_impressoras = _processar_snapshots_cached(snapshots_brutos)
+# Processamento com cache
+df_inventario, log_duplicatas, df_monitores, df_impressoras, df_pos = _processar_snapshots_cached(snapshots_brutos)
 
-# CORREÇÃO FASE 1: Normalização defensiva de strings (strip) para evitar
-# que variações de espaços quebrem os filtros multiselect.
-# (Aplicado apenas strip para não alterar capitalização de nomes próprios.)
+# Normalização defensiva de strings
 if not df_inventario.empty:
-    for _col_norm in ['Local', 'Usuario', 'Windows', 'Nome_Computador', 'Modelo_Sistema', 'Processador']:
+    for _col_norm in ['Local', 'Usuario', 'Windows', 'Nome_Computador', 'Modelo_Sistema', 'Processador', 'RustDesk', 'AnyDesk', 'TeamViewer']:
         if _col_norm in df_inventario.columns:
             df_inventario[_col_norm] = df_inventario[_col_norm].astype(str).str.strip()
 
@@ -465,7 +595,7 @@ df_gb_bruto, erro_gb = safe_load_data(
 )
 df_gb = _processar_gb_cached(df_gb_bruto if df_gb_bruto is not None else pd.DataFrame())
 
-# Celulares Administrativos (Sheets - Relatório_Dispositivos)
+# Celulares Administrativos (Sheets)
 df_celulares_bruto, erro_cel = safe_load_data(
     sheets_client.carregar_planilha_celulares,
     "Planilha de Celulares (Google Sheets)"
@@ -473,1084 +603,947 @@ df_celulares_bruto, erro_cel = safe_load_data(
 df_celulares = _processar_celulares_cached(df_celulares_bruto if df_celulares_bruto is not None else pd.DataFrame())
 
 # ==============================================================================
-# INICIALIZAÇÃO DE SESSION_STATE PARA TODOS OS FILTROS
+# SESSION STATE PARA FILTROS E ESTAÇÃO SELECIONADA
 # ==============================================================================
-# CORREÇÃO FASE 1: garante persistência dos filtros entre mudanças de aba
-# e recarregamentos. None = sentinela para multiselect (repopula na 1ª renderização).
-# --- Filtros do Inventário Administrativo (Computadores) ---
+# Filtros - Inventário Administrativo
 _garantir_session("filtro_local_admin", None)
 _garantir_session("filtro_usuario_admin", None)
 _garantir_session("filtro_windows_admin", None)
+_garantir_session("filtro_saude_admin", None)
+_garantir_session("filtro_divergencia_admin", None)
 _garantir_session("filtro_processador_admin", "")
 _garantir_session("busca_geral_admin", "")
-# --- Filtros de Celulares ---
-_garantir_session("filtro_local_cel", None)
-_garantir_session("filtro_politica_cel", None)
-_garantir_session("filtro_modelo_cel", None)
-_garantir_session("filtro_status_cel", None)
-_garantir_session("busca_cel", "")
-# --- Filtros de Monitores ---
+# Filtros - Monitores
 _garantir_session("filtro_local_mon", None)
 _garantir_session("busca_mon", "")
-# --- Filtros de Impressoras ---
+# Filtros - Impressoras
 _garantir_session("filtro_local_imp", None)
+_garantir_session("filtro_tipo_imp", None)
 _garantir_session("busca_imp", "")
-# --- Filtros do Inventário GB ---
-_garantir_session("filtro_local_gb", None)
-_garantir_session("filtro_tipo_gb", None)
-_garantir_session("filtro_status_gb", None)
+# Filtros - POS
+_garantir_session("filtro_local_pos", None)
+_garantir_session("busca_pos", "")
+# Filtros - Divergências & Saúde
+_garantir_session("filtro_local_div", None)
+_garantir_session("filtro_saude_div", None)
+_garantir_session("filtro_divergencia_div", None)
+# Estação selecionada para ficha técnica
+_garantir_session("estacao_selecionada_id", None)
 
 # ==============================================================================
-# SIDEBAR: CONTROLES E FILTROS
+# SIDEBAR COMPACTA — REQ 5
 # ==============================================================================
 with st.sidebar:
-    st.title(f"🛠️ {config.NOME_SISTEMA}")
-    st.markdown(f"**{config.NOME_EMPRESA}**")
-    st.markdown("---")
-    
-    if st.button("🔄 Forçar Atualização dos Dados"):
+    st.markdown(f"""
+    <div style="text-align: center; padding: 0.5rem 0 1rem 0; border-bottom: 1px solid {config.CORES['borda']}; margin-bottom: 1rem;">
+        <div style="font-size: 1.5rem; font-weight: 700; color: {config.CORES['primaria']};">{config.NOME_EMPRESA}</div>
+        <div style="font-size: 0.8rem; color: {config.CORES['texto_secundario']}; text-transform: uppercase; letter-spacing: 1px;">{config.NOME_SISTEMA}</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    if st.button("🔄 Atualizar Dados (Drive + Sheets)", use_container_width=True):
         drive_client.carregar_snapshots_drive.clear()
         sheets_client.carregar_planilha_gb.clear()
         sheets_client.carregar_planilha_celulares.clear()
-        # MELHORIA 7: limpa também o cache de processamento
         _processar_snapshots_cached.clear()
         _processar_gb_cached.clear()
         _processar_celulares_cached.clear()
         st.rerun()
-    
-    # SELETOR DE RELATÓRIO (NOVO)
-    st.markdown("### 📊 Selecionar Relatório")
-    relatorio_selecionado = st.radio(
-        "Relatório Ativo:",
-        options=["🏢 Inventário Administrativo", "📊 Inventário GB"],
-        index=0,
-        key="relatorio_selecionado",
-        label_visibility="collapsed"
+
+    st.markdown("---")
+    st.markdown("### 🔍 Filtros Globais")
+
+    # Determina opções de filtro baseado nos dados carregados
+    if not df_inventario.empty:
+        todos_locais = sorted(df_inventario['Local'].dropna().unique().tolist())
+        todos_usuarios = sorted(df_inventario['Usuario'].dropna().unique().tolist())
+        todos_windows = sorted(df_inventario['Windows'].dropna().unique().tolist())
+        todas_saude = ["Ativo", "Atencao", "Offline"]
+    else:
+        todos_locais = config.LOCAIS_ORDENADOS
+        todos_usuarios = []
+        todos_windows = []
+        todas_saude = ["Ativo", "Atencao", "Offline"]
+
+    # Popula session_state na primeira renderização
+    if st.session_state.filtro_local_admin is None:
+        st.session_state.filtro_local_admin = todos_locais
+    if st.session_state.filtro_usuario_admin is None:
+        st.session_state.filtro_usuario_admin = todos_usuarios
+    if st.session_state.filtro_windows_admin is None:
+        st.session_state.filtro_windows_admin = todos_windows
+    if st.session_state.filtro_saude_admin is None:
+        st.session_state.filtro_saude_admin = todas_saude
+    if st.session_state.filtro_divergencia_admin is None:
+        st.session_state.filtro_divergencia_admin = [False, True]
+
+    # Filtros essenciais
+    filtro_local = st.multiselect(
+        "🏪 Unidade/Loja",
+        options=todos_locais,
+        key="filtro_local_admin",
+        help="Filtrar por loja/unidade (código BPCS + nome)"
     )
-    
+
+    filtro_saude = st.multiselect(
+        "🚦 Semáforo de Saúde",
+        options=todas_saude,
+        key="filtro_saude_admin",
+        help="Ativo (≤48h) · Atenção (48h-7d) · Offline (>7d ou sem data)"
+    )
+
+    filtro_divergencia = st.multiselect(
+        "⚠️ Divergência Local × Hostname",
+        options=[False, True],
+        key="filtro_divergencia_admin",
+        format_func=lambda x: "⚠️ Com divergência" if x else "✅ Sem divergência",
+        help="Máquinas remanejadas entre lojas sem renomear o hostname"
+    )
+
+    filtro_windows = st.multiselect(
+        "💻 Sistema Operacional",
+        options=todos_windows,
+        key="filtro_windows_admin"
+    )
+
+    filtro_processador = st.text_input(
+        "🔧 Processador (busca parcial)",
+        key="filtro_processador_admin",
+        placeholder="Ex: Ryzen, Intel, i5..."
+    )
+
+    busca_geral = st.text_input(
+        "🔎 Busca Global",
+        key="busca_geral_admin",
+        placeholder="Hostname, Serial, RustDesk, AnyDesk, TeamViewer..."
+    )
+
+    if st.button("🔄 Resetar Filtros", use_container_width=True, type="secondary"):
+        st.session_state.filtro_local_admin = None
+        st.session_state.filtro_usuario_admin = None
+        st.session_state.filtro_windows_admin = None
+        st.session_state.filtro_saude_admin = None
+        st.session_state.filtro_divergencia_admin = None
+        st.session_state.filtro_processador_admin = ""
+        st.session_state.busca_geral_admin = ""
+        st.session_state.estacao_selecionada_id = None
+        st.rerun()
+
     st.markdown("---")
-    st.markdown("### 🔍 Filtros")
+    st.caption(f"🕐 {datetime.now(pytz.timezone('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M:%S')} (BRT)")
 
 # ==============================================================================
-# MELHORIA 4: NAVEGAÇÃO PRINCIPAL POR ABAS (REESTRUTURADA)
+# TIMESTAMP GLOBAL
 # ==============================================================================
-# NOTA FASE 1: Streamlit NÃO suporta seleção programática de abas via st.tabs().
-# A navegação real ocorre pelo clique do usuário na aba.
-tab_visao_geral, tab_admin, tab_gb, tab_exportacao = st.tabs([
-    f"{config.ABAS_DASHBOARD['visao_geral']['icone']} {config.ABAS_DASHBOARD['visao_geral']['titulo']}",
-    f"{config.ABAS_DASHBOARD['inventario_admin']['icone']} {config.ABAS_DASHBOARD['inventario_admin']['titulo']}",
-    f"{config.ABAS_DASHBOARD['inventario_gb']['icone']} {config.ABAS_DASHBOARD['inventario_gb']['titulo']}",
-    f"{config.ABAS_DASHBOARD['exportacao']['icone']} {config.ABAS_DASHBOARD['exportacao']['titulo']}"
-])
+st.markdown(f"""
+<div class="timestamp-global">
+    🕐 Última atualização: {datetime.now(pytz.timezone('America/Sao_Paulo')).strftime('%d/%m/%Y %H:%M:%S')} (Horário de Brasília)
+</div>
+""", unsafe_allow_html=True)
 
 # ==============================================================================
-# MELHORIA 4: ABA 1 — VISÃO GERAL (NOVA)
+# PREPARAÇÃO DOS DADOS FILTRADOS (BASE PARA TODAS AS ABAS)
 # ==============================================================================
-with tab_visao_geral:
-    st.title("📊 Visão Geral do Inventário de TI")
-    st.markdown(f"*{config.ABAS_DASHBOARD['visao_geral']['descricao']}*")
-    st.markdown("---")
-    
-    # KPIs consolidados de todas as fontes
-    col1, col2, col3, col4, col5 = st.columns(5)
-    
-    total_computadores = len(df_inventario) if not df_inventario.empty else 0
-    total_celulares_admin = len(df_celulares) if not df_celulares.empty else 0
-    total_monitores = len(df_monitores) if not df_monitores.empty else 0
-    total_impressoras = len(df_impressoras) if not df_impressoras.empty else 0
-    total_gb = len(df_gb) if not df_gb.empty else 0
-    
-    with col1:
-        st.markdown(render_metric_card(
-            "Computadores",
-            total_computadores,
-            icone=config.ICONES_KPI['total_maquinas']
-        ), unsafe_allow_html=True)
-    
-    with col2:
-        st.markdown(render_metric_card(
-            "Celulares Admin",
-            total_celulares_admin,
-            icone=config.ICONES_KPI['celulares']
-        ), unsafe_allow_html=True)
-    
-    with col3:
-        st.markdown(render_metric_card(
-            "Monitores",
-            total_monitores,
-            icone=config.ICONES_KPI['monitores']
-        ), unsafe_allow_html=True)
-    
-    with col4:
-        st.markdown(render_metric_card(
-            "Impressoras",
-            total_impressoras,
-            icone=config.ICONES_KPI['impressoras']
-        ), unsafe_allow_html=True)
-    
-    with col5:
-        st.markdown(render_metric_card(
-            "Equipamentos GB",
-            total_gb,
-            icone=config.ICONES_KPI['garantias']
-        ), unsafe_allow_html=True)
-    
-    st.markdown("---")
-    
-    # Gráfico resumo de distribuição por fonte
-    st.subheader("📈 Distribuição Geral do Parque")
-    
-    dados_resumo = pd.DataFrame({
-        'Categoria': ['Computadores', 'Celulares', 'Monitores', 'Impressoras', 'GB'],
-        'Quantidade': [total_computadores, total_celulares_admin, total_monitores, total_impressoras, total_gb]
-    })
-    
-    if dados_resumo['Quantidade'].sum() > 0:
-        fig_resumo = px.bar(
-            dados_resumo,
-            x='Categoria',
-            y='Quantidade',
-            title='Total de Equipamentos por Categoria',
-            color_discrete_sequence=[config.CORES['ciano_destaque']]
+if not df_inventario.empty:
+    df_base = df_inventario[
+        (df_inventario['Local'].isin(filtro_local)) &
+        (df_inventario['Usuario'].isin(filtro_usuario_admin := st.session_state.filtro_usuario_admin if st.session_state.filtro_usuario_admin else todos_usuarios)) &
+        (df_inventario['Windows'].isin(filtro_windows)) &
+        (df_inventario['saude_parque'].isin(filtro_saude)) &
+        (df_inventario['divergencia_local'].isin(filtro_divergencia))
+    ].copy()
+
+    if filtro_processador:
+        filtro_proc_escaped = re.escape(filtro_processador)
+        df_base = df_base[df_base['Processador'].str.contains(filtro_proc_escaped, case=False, na=False)]
+
+    if busca_geral:
+        busca_escaped = re.escape(busca_geral)
+        mask_busca = (
+            df_base['Nome_Computador'].str.contains(busca_escaped, case=False, na=False) |
+            df_base['ID'].str.contains(busca_escaped, case=False, na=False) |
+            df_base['RustDesk'].str.contains(busca_escaped, case=False, na=False) |
+            df_base['AnyDesk'].str.contains(busca_escaped, case=False, na=False) |
+            df_base['TeamViewer'].str.contains(busca_escaped, case=False, na=False)
         )
-        fig_resumo = apply_dashboard_theme(fig_resumo)
-        st.plotly_chart(fig_resumo, use_container_width=True)
-    else:
-        st.info("ℹ️ Nenhum dado disponível para exibir o resumo.")
+        df_base = df_base[mask_busca]
+else:
+    df_base = pd.DataFrame()
 
 # ==============================================================================
-# ABA 2: INVENTÁRIO ADMINISTRATIVO
+# ABAS PRINCIPAIS — REQ 5 REBRANDING
 # ==============================================================================
-with tab_admin:
-    # CORREÇÃO FASE 1 (Claude #1): st.stop() removido. Agora usa if/else para
-    # isolar a falha do Drive sem derrubar a aba GB (fonte de dados independente).
-    if df_inventario.empty:
-        st.warning("⚠️ Nenhum dado carregado do Google Drive. Verifique a conexão ou a API Key.")
+tab_labels = [
+    f"{config.ABAS_DASHBOARD['visao_geral_estacoes']['icone']} {config.ABAS_DASHBOARD['visao_geral_estacoes']['titulo']}",
+    f"{config.ABAS_DASHBOARD['monitores']['icone']} {config.ABAS_DASHBOARD['monitores']['titulo']}",
+    f"{config.ABAS_DASHBOARD['impressoras_pos']['icone']} {config.ABAS_DASHBOARD['impressoras_pos']['titulo']}",
+    f"{config.ABAS_DASHBOARD['divergencias_saude']['icone']} {config.ABAS_DASHBOARD['divergencias_saude']['titulo']}"
+]
+tab_visao, tab_monitores, tab_impressoras_pos, tab_div_saude = st.tabs(tab_labels)
+
+# ==============================================================================
+# ABA 1: VISÃO GERAL & ESTAÇÕES
+# ==============================================================================
+with tab_visao:
+    st.title(f"{config.ABAS_DASHBOARD['visao_geral_estacoes']['icone']} {config.ABAS_DASHBOARD['visao_geral_estacoes']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['visao_geral_estacoes']['descricao']}*")
+    st.markdown("---")
+
+    # ---- KPIs SUPERIORES ----
+    if not df_base.empty:
+        total_estacoes = len(df_base)
+        ativas_48h = len(df_base[df_base['saude_parque'] == 'Ativo'])
+        atencao_offline = len(df_base[df_base['saude_parque'].isin(['Atencao', 'Offline'])])
+        divergencias = len(df_base[df_base['divergencia_local'] == True])
+        
+        # Monitores únicos (baseado em Identificador_Unico)
+        monitores_unicos = df_monitores['Identificador_Unico'].nunique() if not df_monitores.empty and 'Identificador_Unico' in df_monitores.columns else 0
+        
+        # Impressoras físicas apenas
+        impressoras_fisicas = len(df_impressoras[df_impressoras['Tipo_Impressora'] == 'Fisica']) if not df_impressoras.empty and 'Tipo_Impressora' in df_impressoras.columns else 0
     else:
-        # Sub-abas do Inventário Administrativo
-        sub_tab_computadores, sub_tab_celulares, sub_tab_perifericos = st.tabs([
-            "💻 Computadores",
-            "📱 Celulares Administrativos",
-            "🖨️ Periféricos"
-        ])
+        total_estacoes = ativas_48h = atencao_offline = divergencias = monitores_unicos = impressoras_fisicas = 0
 
-        # ---------------------------------------------------------------------
-        # SUB-ABA 1.1: COMPUTADORES (Conteúdo Original Preservado)
-        # ---------------------------------------------------------------------
-        with sub_tab_computadores:
-            # FILTROS CONDICIONAIS: Só aparecem quando o relatório Administrativo está selecionado
-            if relatorio_selecionado == "🏢 Inventário Administrativo":
-                with st.sidebar:
-                    locais = sorted(df_inventario['Local'].dropna().unique().tolist())
-                    usuarios = sorted(df_inventario['Usuario'].dropna().unique().tolist())
-                    windows = sorted(df_inventario['Windows'].dropna().unique().tolist())
-                    
-                    # CORREÇÃO FASE 1: popula session_state na 1ª renderização
-                    if st.session_state.filtro_local_admin is None:
-                        st.session_state.filtro_local_admin = locais
-                    if st.session_state.filtro_usuario_admin is None:
-                        st.session_state.filtro_usuario_admin = usuarios
-                    if st.session_state.filtro_windows_admin is None:
-                        st.session_state.filtro_windows_admin = windows
-                    
-                    filtro_local = st.multiselect("Local (Administrativo)", options=locais, default=st.session_state.filtro_local_admin, key="filtro_local_admin")
-                    filtro_usuario = st.multiselect("Usuário", options=usuarios, default=st.session_state.filtro_usuario_admin, key="filtro_usuario_admin")
-                    filtro_windows = st.multiselect("Sistema Operacional", options=windows, default=st.session_state.filtro_windows_admin, key="filtro_windows_admin")
-                    filtro_processador = st.text_input("Buscar no Processador (ex: Ryzen, Intel)", key="filtro_processador_admin")
-                    busca_geral = st.text_input("🔎 Busca Livre (Nome, ID, AnyDesk, TV)", key="busca_geral_admin")
-                    
-                    # CORREÇÃO FASE 1 (Claude #3 / Copilot #4.2): Botão Limpar Filtros
-                    # CORREÇÃO FASE 2: rótulo "Resetar" (repõe todas as opções, não esvazia)
-                    if st.button("🔄 Resetar Filtros (Admin)", key="limpar_filtros_admin"):
-                        st.session_state.filtro_local_admin = None
-                        st.session_state.filtro_usuario_admin = None
-                        st.session_state.filtro_windows_admin = None
-                        st.session_state.filtro_processador_admin = ""
-                        st.session_state.busca_geral_admin = ""
-                        st.rerun()
-                    
-                    st.markdown("---")
-                    st.markdown("### 📊 Auditoria de Dados")
-                    with st.expander(f"Ver {len(log_duplicatas)} duplicatas descartadas"):
-                        if log_duplicatas:
-                            for log in log_duplicatas:
-                                st.caption(f"🗑️ {log}")
-                        else:
-                            st.caption("✅ Nenhuma duplicata encontrada nesta varredura.")
-            else:
-                # Valores padrão quando o filtro não está visível
-                filtro_local = sorted(df_inventario['Local'].dropna().unique().tolist())
-                filtro_usuario = sorted(df_inventario['Usuario'].dropna().unique().tolist())
-                filtro_windows = sorted(df_inventario['Windows'].dropna().unique().tolist())
-                filtro_processador = ""
-                busca_geral = ""
-            
-            # Aplicação dos Filtros
-            # FIX FASE 0: .copy() explícito evita SettingWithCopyWarning nas atribuições de Status/Alerta_RAM
-            df_filtrado = df_inventario[
-                (df_inventario['Local'].isin(filtro_local)) &
-                (df_inventario['Usuario'].isin(filtro_usuario)) &
-                (df_inventario['Windows'].isin(filtro_windows))
-            ].copy()
-            
-            if filtro_processador:
-                # CORREÇÃO FASE 1 (Copilot #1.4): re.escape evita regex injection
-                filtro_proc_escaped = re.escape(filtro_processador)
-                df_filtrado = df_filtrado[df_filtrado['Processador'].str.contains(filtro_proc_escaped, case=False, na=False)]
-            
-            if busca_geral:
-                # CORREÇÃO FASE 1 (Copilot #1.4): re.escape evita regex injection
-                busca_escaped = re.escape(busca_geral)
-                mask_busca = (
-                    df_filtrado['Nome_Computador'].str.contains(busca_escaped, case=False, na=False) |
-                    df_filtrado['ID'].str.contains(busca_escaped, case=False, na=False) |
-                    df_filtrado['AnyDesk'].str.contains(busca_escaped, case=False, na=False) |
-                    df_filtrado['TeamViewer'].str.contains(busca_escaped, case=False, na=False)
-                )
-                df_filtrado = df_filtrado[mask_busca]
-            
-            # CORREÇÃO FASE 1 (Copilot #4.1): mensagem quando filtros não retornam resultados
-            if df_filtrado.empty:
-                st.info("ℹ️ Nenhum resultado encontrado com os filtros aplicados. Tente ajustar os filtros.")
-            else:
-                # KPIs (Indicadores Principais)
-                st.title(f"📊 Painel de Inventário Administrativo")
-                
-                col1, col2, col3, col4, col5 = st.columns(5)
-                
-                total_maquinas = len(df_filtrado)
-                maquinas_ram_baixa = len(df_filtrado[(df_filtrado['Memoria_RAM_GB'] < 8.0) & (df_filtrado['Memoria_RAM_GB'] > 0)])
-                # CORREÇÃO FASE 1 (Copilot #3.2): contabiliza máquinas com erro de parsing de RAM (-1)
-                maquinas_ram_erro = len(df_filtrado[df_filtrado['Memoria_RAM_GB'] < 0])
-                amd_count = len(df_filtrado[df_filtrado['Processador'].str.contains('AMD', case=False, na=False)])
-                intel_count = len(df_filtrado[df_filtrado['Processador'].str.contains('Intel', case=False, na=False)])
-                
-                if not df_filtrado.empty:
-                    data_mais_antiga = df_filtrado['Data_Snapshot'].min().strftime('%d/%m/%Y')
-                else:
-                    data_mais_antiga = "N/A"
-                
-                # MELHORIA 3: Substitui st.metric() por render_metric_card()
-                with col1:
-                    st.markdown(render_metric_card(
-                        "Total de Máquinas",
-                        total_maquinas,
-                        icone=config.ICONES_KPI['total_maquinas']
-                    ), unsafe_allow_html=True)
-                
-                with col2:
-                    st.markdown(render_metric_card(
-                        "RAM < 8GB (Alerta)",
-                        maquinas_ram_baixa,
-                        icone=config.ICONES_KPI['ram_baixa'],
-                        badge_valor=maquinas_ram_baixa,
-                        badge_label="⚠️"
-                    ), unsafe_allow_html=True)
-                
-                with col3:
-                    st.markdown(render_metric_card(
-                        "Processadores AMD",
-                        amd_count,
-                        icone=config.ICONES_KPI['processadores']
-                    ), unsafe_allow_html=True)
-                
-                with col4:
-                    st.markdown(render_metric_card(
-                        "Processadores Intel",
-                        intel_count,
-                        icone=config.ICONES_KPI['processadores']
-                    ), unsafe_allow_html=True)
-                
-                with col5:
-                    st.markdown(render_metric_card(
-                        "Snapshot + Antigo",
-                        data_mais_antiga,
-                        icone=config.ICONES_KPI['snapshot_antigo']
-                    ), unsafe_allow_html=True)
-                
-                # CORREÇÃO FASE 1: alerta visível para erros de parsing de RAM
-                if maquinas_ram_erro > 0:
-                    st.caption(f"⚠️ {maquinas_ram_erro} máquina(s) com erro de parsing de RAM. Verifique os snapshots de origem.")
-                
-                st.markdown("---")
-                
-                # Gráficos Interativos (Plotly)
-                st.subheader("📈 Distribuição do Parque de Máquinas")
-                col_g1, col_g2, col_g3 = st.columns(3)
-                
-                with col_g1:
-                    if not df_filtrado.empty:
-                        fig_local = px.bar(df_filtrado, x='Local', title='Máquinas por Local', color_discrete_sequence=[config.CORES['ciano_destaque']])
-                        fig_local = apply_dashboard_theme(fig_local)
-                        st.plotly_chart(fig_local, use_container_width=True)
-                
-                with col_g2:
-                    if not df_filtrado.empty:
-                        top_proc = df_filtrado['Processador'].value_counts().head(10).reset_index()
-                        top_proc.columns = ['Processador', 'Quantidade']
-                        fig_proc = px.bar(top_proc, x='Quantidade', y='Processador', orientation='h', title='Top 10 Processadores', color_discrete_sequence=[config.CORES['azul_petroleo']])
-                        fig_proc = apply_dashboard_theme(fig_proc)
-                        st.plotly_chart(fig_proc, use_container_width=True)
-                
-                with col_g3:
-                    if not df_filtrado.empty:
-                        fig_win = px.pie(df_filtrado, names='Windows', title='Distribuição Windows', hole=0.4, color_discrete_sequence=px.colors.sequential.Viridis)
-                        fig_win = apply_dashboard_theme(fig_win)
-                        fig_win.update_traces(textposition='inside', textinfo='percent+label')
-                        st.plotly_chart(fig_win, use_container_width=True)
-                
-                st.markdown("---")
-                
-                # Tabela Detalhada e Exportação
-                st.subheader("💻 Inventário Detalhado")
-                
-                # Cálculo de Status para a Tabela
-                limite_data = datetime.now(pytz.timezone('America/Sao_Paulo')) - timedelta(days=config.DIAS_LIMITE_ATRASO)
-                df_filtrado['Status'] = df_filtrado['Data_Snapshot'].apply(
-                    lambda x: '🔴 Desatualizada' if x < limite_data else '🟢 OK'
-                )
-                # CORREÇÃO FASE 1 (Copilot #3.2): trata RAM = -1 como erro de parsing
-                df_filtrado['Alerta_RAM'] = df_filtrado['Memoria_RAM_GB'].apply(
-                    lambda x: '🔴 Erro Parsing' if x < 0 else ('⚠️ Baixa' if 0 < x < 8.0 else '✅ OK')
-                )
-                
-                colunas_exibir = [
-                    "Status", "Local", "Usuario", "Nome_Computador", "Modelo_Sistema", 
-                    "Processador", "Memoria_RAM", "Alerta_RAM", "Windows", "ID", 
-                    "AnyDesk", "TeamViewer", "Data_Snapshot_Str"
-                ]
-                
-                df_display = df_filtrado[colunas_exibir].copy()
-                df_display.rename(columns={
-                    "Data_Snapshot_Str": "Último Snapshot",
-                    "Usuario": "Usuário",
-                    "Nome_Computador": "Nome Computador",
-                    "Modelo_Sistema": "Modelo Sistema",
-                    "Memoria_RAM": "Memória RAM",
-                    "Alerta_RAM": "Status RAM"
-                }, inplace=True)
-                
-                st.dataframe(
-                    df_display,
-                    column_config={
-                        "Status": st.column_config.TextColumn("Status", width="small"),
-                        "AnyDesk": st.column_config.TextColumn("AnyDesk", width="small"),
-                        "TeamViewer": st.column_config.TextColumn("TeamViewer", width="small"),
-                        "ID": st.column_config.TextColumn("Hardware ID", width="medium")
-                    },
-                    hide_index=True,
-                    use_container_width=True
-                )
-                
-                # Botões de Exportação
-                st.markdown("---")
-                st.subheader("📥 Exportar Dados Filtrados")
-                criar_botoes_exportacao(df_display, "inventario_administrativo", "Inventario_Admin", "admin")
+    kpi_cols = st.columns(6)
+    with kpi_cols[0]:
+        st.markdown(render_metric_card("Total de Estações", total_estacoes, icone=config.ICONES_KPI['total_estacoes']), unsafe_allow_html=True)
+    with kpi_cols[1]:
+        st.markdown(render_metric_card("Ativas (≤48h)", ativas_48h, icone=config.ICONES_KPI['ativas_48h'], valor_classe="ok"), unsafe_allow_html=True)
+    with kpi_cols[2]:
+        st.markdown(render_metric_card("Atenção / Offline", atencao_offline, icone=config.ICONES_KPI['atencao_offline'], valor_classe="warning" if atencao_offline > 0 else "ok"), unsafe_allow_html=True)
+    with kpi_cols[3]:
+        st.markdown(render_metric_card("Monitores Únicos", monitores_unicos, icone=config.ICONES_KPI['monitores_unicos']), unsafe_allow_html=True)
+    with kpi_cols[4]:
+        st.markdown(render_metric_card("Impressoras Físicas", impressoras_fisicas, icone=config.ICONES_KPI['impressoras_fisicas']), unsafe_allow_html=True)
+    with kpi_cols[5]:
+        st.markdown(render_metric_card("Divergências Unidade", divergencias, icone=config.ICONES_KPI['divergencias_unidade'], valor_classe="warning" if divergencias > 0 else "ok"), unsafe_allow_html=True)
 
-        # ---------------------------------------------------------------------
-        # SUB-ABA 1.2: CELULARES ADMINISTRATIVOS (FUNCIONAL - Planilha Relatório_Dispositivos)
-        # ---------------------------------------------------------------------
-        with sub_tab_celulares:
-            st.title("📱 Celulares Administrativos")
+    st.markdown("---")
+
+    # ---- GRÁFICOS RESUMO ----
+    if not df_base.empty:
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            # Distribuição por Saúde
+            saude_counts = df_base['saude_parque'].value_counts().reset_index()
+            saude_counts.columns = ['Status', 'Quantidade']
+            # Ordem fixa
+            ordem_saude = ['Ativo', 'Atencao', 'Offline']
+            saude_counts['ordem'] = saude_counts['Status'].map({s: i for i, s in enumerate(ordem_saude)})
+            saude_counts = saude_counts.sort_values('ordem').drop('ordem', axis=1)
+            
+            cores_saude = {'Ativo': config.CORES['verde_ativo'], 'Atencao': config.CORES['amarelo_atencao'], 'Offline': config.CORES['vermelho_critico']}
+            fig_saude = px.pie(
+                saude_counts, values='Quantidade', names='Status',
+                title='Distribuição por Saúde do Parque',
+                color='Status', color_discrete_map=cores_saude,
+                hole=0.5
+            )
+            fig_saude = apply_dashboard_theme(fig_saude)
+            fig_saude.update_traces(textposition='inside', textinfo='percent+label', pull=[0.02, 0.02, 0.02])
+            st.plotly_chart(fig_saude, use_container_width=True)
+
+        with col_g2:
+            # Top 10 Locais
+            local_counts = df_base['Local'].value_counts().head(10).reset_index()
+            local_counts.columns = ['Local', 'Quantidade']
+            fig_local = px.bar(
+                local_counts, x='Quantidade', y='Local', orientation='h',
+                title='Top 10 Unidades com Mais Estações',
+                color_discrete_sequence=[config.CORES['primaria']]
+            )
+            fig_local = apply_dashboard_theme(fig_local)
+            fig_local.update_layout(yaxis={'categoryorder': 'total ascending'})
+            st.plotly_chart(fig_local, use_container_width=True)
+
+    st.markdown("---")
+
+    # ---- TABELA DETALHADA DE ESTAÇÕES ----
+    st.subheader("📋 Inventário de Estações")
+    
+    if df_base.empty:
+        st.info("ℹ️ Nenhuma estação encontrada com os filtros aplicados.")
+    else:
+        # Prepara colunas de exibição - REQ 1: RustDesk e AnyDesk em destaque
+        df_base['Status_Saude'] = df_base['saude_parque'].map({
+            'Ativo': '🟢 Ativo',
+            'Atencao': '🟡 Atenção',
+            'Offline': '🔴 Offline'
+        })
+        df_base['Divergencia_Str'] = df_base['divergencia_local'].map({
+            True: '⚠️ Sim',
+            False: '✅ Não'
+        })
+        # RAM status
+        df_base['RAM_Status'] = df_base['Memoria_RAM_GB'].apply(
+            lambda x: '🔴 Erro Parsing' if x < 0 else ('⚠️ Baixa (<8GB)' if 0 < x < 8 else '✅ OK')
+        )
+
+        colunas_exibir = [
+            "Status_Saude", "Divergencia_Str", "Local", "Usuario", "Nome_Computador",
+            "Modelo_Sistema", "Processador", "Memoria_RAM", "RAM_Status", "Windows",
+            "RustDesk", "AnyDesk", "TeamViewer", "Data_Snapshot_Str"
+        ]
+        
+        df_display = df_base[colunas_exibir].copy()
+        df_display.rename(columns={
+            "Status_Saude": "Saúde",
+            "Divergencia_Str": "Div. Local",
+            "Usuario": "Usuário",
+            "Nome_Computador": "Hostname",
+            "Modelo_Sistema": "Modelo",
+            "Memoria_RAM": "RAM",
+            "RAM_Status": "Status RAM",
+            "Data_Snapshot_Str": "Último Snapshot"
+        }, inplace=True)
+
+        # Seleção de linha para ficha técnica
+        selection = st.dataframe(
+            df_display,
+            column_config={
+                "Saúde": st.column_config.TextColumn("Saúde", width="small"),
+                "Div. Local": st.column_config.TextColumn("Div.", width="small"),
+                "RustDesk": st.column_config.TextColumn("RustDesk ID", width="medium", help="Clique na linha para ver botões de conexão"),
+                "AnyDesk": st.column_config.TextColumn("AnyDesk ID", width="medium", help="Clique na linha para ver botões de conexão"),
+                "TeamViewer": st.column_config.TextColumn("TeamViewer", width="small"),
+                "Hostname": st.column_config.TextColumn("Hostname", width="medium"),
+                "ID": st.column_config.TextColumn("Hardware ID", width="medium"),
+            },
+            hide_index=True,
+            use_container_width=True,
+            on_select="rerun",
+            selection_mode="single-row"
+        )
+
+        # Exportação
+        st.markdown("---")
+        st.subheader("📥 Exportar Dados Filtrados")
+        criar_botoes_exportacao(df_display, "estacoes_inventario", "Estacoes", "estacoes")
+
+        # ---- FICHA TÉCNICA DA ESTAÇÃO SELECIONADA ----
+        if selection.selection.rows:
+            idx = selection.selection.rows[0]
+            estacao = df_base.iloc[idx]
+            st.session_state.estacao_selecionada_id = estacao['ID']
+            
             st.markdown("---")
+            st.subheader(f"📄 Ficha Técnica: {estacao['Nome_Computador']} ({estacao['Local']})")
             
-            if df_celulares.empty:
-                st.info("ℹ️ Nenhum celular encontrado na planilha Relatório_Dispositivos. Verifique o compartilhamento da planilha.")
-            else:
-                # Filtros de Celulares (mesmo padrão visual das sub-abas de Periféricos)
-                col_f1, col_f2 = st.columns(2)
-                with col_f1:
-                    locais_cel = sorted(df_celulares['Local'].dropna().unique().tolist())
-                    politicas_cel = sorted(df_celulares['Politica'].dropna().unique().tolist())
-                    modelos_cel = sorted(df_celulares['Modelo'].dropna().unique().tolist())
-                    status_cel = sorted(df_celulares['Status_Comunicacao'].dropna().unique().tolist())
-                    
-                    # CORREÇÃO FASE 1: popula session_state na 1ª renderização
-                    if st.session_state.filtro_local_cel is None:
-                        st.session_state.filtro_local_cel = locais_cel
-                    if st.session_state.filtro_politica_cel is None:
-                        st.session_state.filtro_politica_cel = politicas_cel
-                    if st.session_state.filtro_modelo_cel is None:
-                        st.session_state.filtro_modelo_cel = modelos_cel
-                    if st.session_state.filtro_status_cel is None:
-                        st.session_state.filtro_status_cel = status_cel
-                    
-                    filtro_local_cel = st.multiselect("Local", options=locais_cel, default=st.session_state.filtro_local_cel, key="filtro_local_cel")
-                    filtro_politica_cel = st.multiselect("Política", options=politicas_cel, default=st.session_state.filtro_politica_cel, key="filtro_politica_cel")
-                    filtro_modelo_cel = st.multiselect("Modelo", options=modelos_cel, default=st.session_state.filtro_modelo_cel, key="filtro_modelo_cel")
-                    filtro_status_cel = st.multiselect("Status de Comunicação", options=status_cel, default=st.session_state.filtro_status_cel, key="filtro_status_cel")
-                
-                with col_f2:
-                    busca_cel = st.text_input("🔎 Buscar (Nome, Responsável, IMEI, Serial)", key="busca_cel")
-                    
-                    # CORREÇÃO FASE 1 (Claude #3 / Copilot #4.2): Botão Limpar Filtros
-                    # CORREÇÃO FASE 2: rótulo "Resetar" (repõe todas as opções, não esvazia)
-                    if st.button("🔄 Resetar Filtros (Celulares)", key="limpar_filtros_cel"):
-                        st.session_state.filtro_local_cel = None
-                        st.session_state.filtro_politica_cel = None
-                        st.session_state.filtro_modelo_cel = None
-                        st.session_state.filtro_status_cel = None
-                        st.session_state.busca_cel = ""
-                        st.rerun()
-                
-                # Aplicação dos Filtros
-                # CORREÇÃO FASE 1 (Copilot #2.1): .copy() explícito evita SettingWithCopyWarning
-                df_cel_filtrado = df_celulares[
-                    (df_celulares['Local'].isin(filtro_local_cel)) &
-                    (df_celulares['Politica'].isin(filtro_politica_cel)) &
-                    (df_celulares['Modelo'].isin(filtro_modelo_cel)) &
-                    (df_celulares['Status_Comunicacao'].isin(filtro_status_cel))
-                ].copy()
-                
-                if busca_cel:
-                    # CORREÇÃO FASE 1 (Copilot #1.4): re.escape evita regex injection
-                    busca_cel_escaped = re.escape(busca_cel)
-                    mask_cel = (
-                        df_cel_filtrado['Nome_Dispositivo'].str.contains(busca_cel_escaped, case=False, na=False) |
-                        df_cel_filtrado['Responsavel'].str.contains(busca_cel_escaped, case=False, na=False) |
-                        df_cel_filtrado['IMEI'].str.contains(busca_cel_escaped, case=False, na=False) |
-                        df_cel_filtrado['Serial'].str.contains(busca_cel_escaped, case=False, na=False)
-                    )
-                    df_cel_filtrado = df_cel_filtrado[mask_cel]
-                
-                # CORREÇÃO FASE 1 (Copilot #4.1): mensagem quando filtros não retornam resultados
-                if df_cel_filtrado.empty:
-                    st.info("ℹ️ Nenhum celular encontrado com os filtros aplicados. Tente ajustar os filtros.")
-                else:
-                    # KPIs de Celulares
-                    st.subheader("📊 Visão Geral dos Celulares")
-                    col1, col2, col3, col4, col5 = st.columns(5)
-                    
-                    total_cel = len(df_cel_filtrado)
-                    cel_ok = len(df_cel_filtrado[df_cel_filtrado['Status_Comunicacao'] == '🟢 OK'])
-                    cel_desat = len(df_cel_filtrado[df_cel_filtrado['Status_Comunicacao'] == '🔴 Desatualizado'])
-                    
-                    # MELHORIA 3: Metric cards com badges
-                    with col1:
-                        st.markdown(render_metric_card(
-                            "Total de Celulares",
-                            total_cel,
-                            icone=config.ICONES_KPI['celulares']
-                        ), unsafe_allow_html=True)
-                    
-                    with col2:
-                        st.markdown(render_metric_card(
-                            "🟢 Atualizados",
-                            cel_ok,
-                            icone=config.ICONES_KPI['resolvidos']
-                        ), unsafe_allow_html=True)
-                    
-                    with col3:
-                        st.markdown(render_metric_card(
-                            "🔴 Desatualizados",
-                            cel_desat,
-                            icone=config.ICONES_KPI['criticos'],
-                            badge_valor=cel_desat,
-                            badge_label="🔴"
-                        ), unsafe_allow_html=True)
-                    
-                    with col4:
-                        st.markdown(render_metric_card(
-                            "Locais com Celulares",
-                            df_cel_filtrado['Local'].nunique(),
-                            icone=config.ICONES_KPI['locais']
-                        ), unsafe_allow_html=True)
-                    
-                    with col5:
-                        st.markdown(render_metric_card(
-                            "Modelos Diferentes",
-                            df_cel_filtrado['Modelo'].nunique(),
-                            icone=config.ICONES_KPI['modelos']
-                        ), unsafe_allow_html=True)
-                    
-                    st.markdown("---")
-                    
-                    # Gráficos de Celulares
-                    st.subheader("📈 Distribuição")
-                    col_g1, col_g2, col_g3 = st.columns(3)
-                    
-                    with col_g1:
-                        if not df_cel_filtrado.empty:
-                            fig_cel_local = px.bar(
-                                df_cel_filtrado, 
-                                x='Local', 
-                                title='Celulares por Local', 
-                                color_discrete_sequence=[config.CORES['ciano_destaque']]
-                            )
-                            fig_cel_local = apply_dashboard_theme(fig_cel_local)
-                            st.plotly_chart(fig_cel_local, use_container_width=True)
-                    
-                    with col_g2:
-                        if not df_cel_filtrado.empty:
-                            fig_cel_pol = px.pie(
-                                df_cel_filtrado, 
-                                names='Politica', 
-                                title='Distribuição por Política', 
-                                hole=0.4, 
-                                color_discrete_sequence=[config.CORES['azul_petroleo'], config.CORES['ciano_destaque'], config.CORES['verde_sucesso'], config.CORES['amarelo_alerta']]
-                            )
-                            fig_cel_pol = apply_dashboard_theme(fig_cel_pol)
-                            fig_cel_pol.update_traces(textposition='inside', textinfo='percent+label')
-                            st.plotly_chart(fig_cel_pol, use_container_width=True)
-                    
-                    with col_g3:
-                        if not df_cel_filtrado.empty:
-                            top_modelos_cel = df_cel_filtrado['Modelo'].value_counts().head(10).reset_index()
-                            top_modelos_cel.columns = ['Modelo', 'Quantidade']
-                            fig_cel_modelo = px.bar(
-                                top_modelos_cel, 
-                                x='Quantidade', 
-                                y='Modelo', 
-                                orientation='h', 
-                                title='Top 10 Modelos de Celulares', 
-                                color_discrete_sequence=[config.CORES['verde_sucesso']]
-                            )
-                            fig_cel_modelo = apply_dashboard_theme(fig_cel_modelo)
-                            st.plotly_chart(fig_cel_modelo, use_container_width=True)
-                    
-                    st.markdown("---")
-                    
-                    # Tabela de Celulares
-                    st.subheader("📱 Inventário de Celulares")
-                    
-                    colunas_cel_exibir = [
-                        'Status_Comunicacao', 'Local', 'Responsavel', 'Nome_Dispositivo', 
-                        'Modelo', 'IMEI', 'Serial', 'Politica', 'Versao_SO', 
-                        'Dias_Sem_Comunicacao', 'Data_Ultimo_Envio_Str', 'IP_Local'
-                    ]
-                    
-                    df_cel_display = df_cel_filtrado[colunas_cel_exibir].copy()
-                    df_cel_display.rename(columns={
-                        'Status_Comunicacao': 'Status',
-                        'Responsavel': 'Responsável',
-                        'Nome_Dispositivo': 'Nome do Dispositivo',
-                        'Serial': 'Nº de Série',
-                        'Politica': 'Política',
-                        'Versao_SO': 'Versão SO',
-                        'Dias_Sem_Comunicacao': 'Dias sem Comunicação',
-                        'Data_Ultimo_Envio_Str': 'Último Envio',
-                        'IP_Local': 'IP Local'
-                    }, inplace=True)
-                    
-                    st.dataframe(
-                        df_cel_display,
-                        column_config={
-                            "Status": st.column_config.TextColumn("Status", width="small"),
-                            "Nº de Série": st.column_config.TextColumn("Nº de Série", width="medium"),
-                            "IMEI": st.column_config.TextColumn("IMEI", width="medium"),
-                            "Responsável": st.column_config.TextColumn("Responsável", width="small"),
-                            "IP Local": st.column_config.TextColumn("IP Local", width="medium"),
-                            "Dias sem Comunicação": st.column_config.NumberColumn("Dias", format="%d")
-                        },
-                        hide_index=True,
-                        use_container_width=True
-                    )
-                    
-                    # Exportação de Celulares
-                    st.markdown("---")
-                    st.subheader("📥 Exportar Celulares")
-                    criar_botoes_exportacao(df_cel_display, "celulares", "Celulares", "cel")
-
-        # ---------------------------------------------------------------------
-        # SUB-ABA 1.3: PERIFÉRICOS (FUNCIONAL - Monitores e Impressoras)
-        # ---------------------------------------------------------------------
-        with sub_tab_perifericos:
-            st.title("🖨️ Periféricos")
-            st.markdown("---")
-            
-            # Sub-sub-abas: Monitores e Impressoras
-            sub_tab_monitores, sub_tab_impressoras = st.tabs([
-                "🖥️ Monitores",
-                "🖨️ Impressoras"
-            ])
-            
-            # ==================================================================
-            # SUB-SUB-ABA: MONITORES
-            # ==================================================================
-            with sub_tab_monitores:
-                if df_monitores.empty:
-                    st.info("ℹ️ Nenhum monitor encontrado nos snapshots. Aguarde a próxima atualização dos scripts de coleta.")
-                else:
-                    # Filtros de Monitores
-                    col_f1, col_f2 = st.columns(2)
-                    with col_f1:
-                        locais_mon = sorted(df_monitores['Local'].dropna().unique().tolist())
-                        # CORREÇÃO FASE 1: popula session_state na 1ª renderização
-                        if st.session_state.filtro_local_mon is None:
-                            st.session_state.filtro_local_mon = locais_mon
-                        filtro_local_mon = st.multiselect("Local", options=locais_mon, default=st.session_state.filtro_local_mon, key="filtro_local_mon")
-                    with col_f2:
-                        busca_mon = st.text_input("🔎 Buscar (Modelo, Serial, Usuário)", key="busca_mon")
-                        # CORREÇÃO FASE 1 (Claude #3 / Copilot #4.2): Botão Limpar Filtros
-                        # CORREÇÃO FASE 2: rótulo "Resetar" (repõe todas as opções, não esvazia)
-                        if st.button("🔄 Resetar Filtros (Monitores)", key="limpar_filtros_mon"):
-                            st.session_state.filtro_local_mon = None
-                            st.session_state.busca_mon = ""
-                            st.rerun()
-                    
-                    # Aplicação dos Filtros
-                    # CORREÇÃO FASE 1 (Copilot #2.1): .copy() explícito evita SettingWithCopyWarning
-                    df_mon_filtrado = df_monitores[df_monitores['Local'].isin(filtro_local_mon)].copy()
-                    
-                    if busca_mon:
-                        # CORREÇÃO FASE 1 (Copilot #1.4): re.escape evita regex injection
-                        busca_mon_escaped = re.escape(busca_mon)
-                        mask_mon = (
-                            df_mon_filtrado['Modelo_Monitor'].str.contains(busca_mon_escaped, case=False, na=False) |
-                            df_mon_filtrado['Serial_Monitor'].str.contains(busca_mon_escaped, case=False, na=False) |
-                            df_mon_filtrado['Usuario'].str.contains(busca_mon_escaped, case=False, na=False)
-                        )
-                        df_mon_filtrado = df_mon_filtrado[mask_mon]
-                    
-                    # CORREÇÃO FASE 1 (Copilot #4.1): mensagem quando filtros não retornam resultados
-                    if df_mon_filtrado.empty:
-                        st.info("ℹ️ Nenhum monitor encontrado com os filtros aplicados. Tente ajustar os filtros.")
-                    else:
-                        # KPIs de Monitores
-                        st.subheader("📊 Visão Geral dos Monitores")
-                        col1, col2, col3 = st.columns(3)
-                        
-                        # MELHORIA 3: Metric cards
-                        with col1:
-                            st.markdown(render_metric_card(
-                                "Total de Monitores",
-                                len(df_mon_filtrado),
-                                icone=config.ICONES_KPI['monitores']
-                            ), unsafe_allow_html=True)
-                        
-                        with col2:
-                            st.markdown(render_metric_card(
-                                "Locais com Monitores",
-                                df_mon_filtrado['Local'].nunique(),
-                                icone=config.ICONES_KPI['locais']
-                            ), unsafe_allow_html=True)
-                        
-                        with col3:
-                            st.markdown(render_metric_card(
-                                "Modelos Diferentes",
-                                df_mon_filtrado['Modelo_Monitor'].nunique(),
-                                icone=config.ICONES_KPI['modelos']
-                            ), unsafe_allow_html=True)
-                        
-                        st.markdown("---")
-                        
-                        # Gráficos de Monitores
-                        st.subheader("📈 Distribuição")
-                        col_g1, col_g2 = st.columns(2)
-                        
-                        with col_g1:
-                            if not df_mon_filtrado.empty:
-                                fig_mon_local = px.bar(
-                                    df_mon_filtrado, 
-                                    x='Local', 
-                                    title='Monitores por Local', 
-                                    color_discrete_sequence=[config.CORES['ciano_destaque']]
-                                )
-                                fig_mon_local = apply_dashboard_theme(fig_mon_local)
-                                st.plotly_chart(fig_mon_local, use_container_width=True)
-                        
-                        with col_g2:
-                            if not df_mon_filtrado.empty:
-                                top_modelos_mon = df_mon_filtrado['Modelo_Monitor'].value_counts().head(10).reset_index()
-                                top_modelos_mon.columns = ['Modelo', 'Quantidade']
-                                fig_mon_modelo = px.bar(
-                                    top_modelos_mon, 
-                                    x='Quantidade', 
-                                    y='Modelo', 
-                                    orientation='h', 
-                                    title='Top 10 Modelos de Monitores', 
-                                    color_discrete_sequence=[config.CORES['azul_petroleo']]
-                                )
-                                fig_mon_modelo = apply_dashboard_theme(fig_mon_modelo)
-                                st.plotly_chart(fig_mon_modelo, use_container_width=True)
-                        
-                        st.markdown("---")
-                        
-                        # Tabela de Monitores
-                        st.subheader("🖥️ Inventário de Monitores")
-                        
-                        colunas_mon_exibir = ['Local', 'Usuario', 'Modelo_Monitor', 'Serial_Monitor', 'Data_Snapshot_Str']
-                        df_mon_display = df_mon_filtrado[colunas_mon_exibir].copy()
-                        df_mon_display.rename(columns={
-                            'Modelo_Monitor': 'Modelo',
-                            'Serial_Monitor': 'Nº de Série',
-                            'Usuario': 'Usuário',
-                            'Data_Snapshot_Str': 'Último Snapshot'
-                        }, inplace=True)
-                        
-                        st.dataframe(
-                            df_mon_display,
-                            column_config={
-                                "Nº de Série": st.column_config.TextColumn("Nº de Série", width="medium"),
-                                "Modelo": st.column_config.TextColumn("Modelo", width="medium"),
-                                "Usuário": st.column_config.TextColumn("Usuário", width="small")
-                            },
-                            hide_index=True,
-                            use_container_width=True
-                        )
-                        
-                        # Exportação de Monitores
-                        st.markdown("---")
-                        st.subheader("📥 Exportar Monitores")
-                        criar_botoes_exportacao(df_mon_display, "monitores", "Monitores", "mon")
-            
-            # ==================================================================
-            # SUB-SUB-ABA: IMPRESSORAS
-            # ==================================================================
-            with sub_tab_impressoras:
-                if df_impressoras.empty:
-                    st.info("ℹ️ Nenhuma impressora com número de série encontrada nos snapshots. Aguarde a próxima atualização dos scripts de coleta.")
-                else:
-                    # Filtros de Impressoras
-                    col_f1, col_f2 = st.columns(2)
-                    with col_f1:
-                        locais_imp = sorted(df_impressoras['Local'].dropna().unique().tolist())
-                        # CORREÇÃO FASE 1: popula session_state na 1ª renderização
-                        if st.session_state.filtro_local_imp is None:
-                            st.session_state.filtro_local_imp = locais_imp
-                        filtro_local_imp = st.multiselect("Local", options=locais_imp, default=st.session_state.filtro_local_imp, key="filtro_local_imp")
-                    with col_f2:
-                        busca_imp = st.text_input("🔎 Buscar (Modelo, Serial, IP, Nome)", key="busca_imp")
-                        # CORREÇÃO FASE 1 (Claude #3 / Copilot #4.2): Botão Limpar Filtros
-                        # CORREÇÃO FASE 2: rótulo "Resetar" (repõe todas as opções, não esvazia)
-                        if st.button("🔄 Resetar Filtros (Impressoras)", key="limpar_filtros_imp"):
-                            st.session_state.filtro_local_imp = None
-                            st.session_state.busca_imp = ""
-                            st.rerun()
-                    
-                    # Aplicação dos Filtros
-                    # CORREÇÃO FASE 1 (Copilot #2.1): .copy() explícito evita SettingWithCopyWarning
-                    df_imp_filtrado = df_impressoras[df_impressoras['Local'].isin(filtro_local_imp)].copy()
-                    
-                    if busca_imp:
-                        # CORREÇÃO FASE 1 (Copilot #1.4): re.escape evita regex injection
-                        busca_imp_escaped = re.escape(busca_imp)
-                        mask_imp = (
-                            df_imp_filtrado['Modelo_Impressora'].str.contains(busca_imp_escaped, case=False, na=False) |
-                            df_imp_filtrado['Serial_Impressora'].str.contains(busca_imp_escaped, case=False, na=False) |
-                            df_imp_filtrado['IP_Impressora'].str.contains(busca_imp_escaped, case=False, na=False) |
-                            df_imp_filtrado['Nome_Impressora'].str.contains(busca_imp_escaped, case=False, na=False)
-                        )
-                        df_imp_filtrado = df_imp_filtrado[mask_imp]
-                    
-                    # CORREÇÃO FASE 1 (Copilot #4.1): mensagem quando filtros não retornam resultados
-                    if df_imp_filtrado.empty:
-                        st.info("ℹ️ Nenhuma impressora encontrada com os filtros aplicados. Tente ajustar os filtros.")
-                    else:
-                        # KPIs de Impressoras
-                        st.subheader("📊 Visão Geral das Impressoras")
-                        col1, col2, col3 = st.columns(3)
-                        
-                        # MELHORIA 3: Metric cards
-                        with col1:
-                            st.markdown(render_metric_card(
-                                "Total de Impressoras",
-                                len(df_imp_filtrado),
-                                icone=config.ICONES_KPI['impressoras']
-                            ), unsafe_allow_html=True)
-                        
-                        with col2:
-                            st.markdown(render_metric_card(
-                                "Locais com Impressoras",
-                                df_imp_filtrado['Local'].nunique(),
-                                icone=config.ICONES_KPI['locais']
-                            ), unsafe_allow_html=True)
-                        
-                        with col3:
-                            st.markdown(render_metric_card(
-                                "Modelos Diferentes",
-                                df_imp_filtrado['Modelo_Impressora'].nunique(),
-                                icone=config.ICONES_KPI['modelos']
-                            ), unsafe_allow_html=True)
-                        
-                        st.markdown("---")
-                        
-                        # Gráficos de Impressoras
-                        st.subheader("📈 Distribuição")
-                        col_g1, col_g2 = st.columns(2)
-                        
-                        with col_g1:
-                            if not df_imp_filtrado.empty:
-                                fig_imp_local = px.bar(
-                                    df_imp_filtrado, 
-                                    x='Local', 
-                                    title='Impressoras por Local', 
-                                    color_discrete_sequence=[config.CORES['ciano_destaque']]
-                                )
-                                fig_imp_local = apply_dashboard_theme(fig_imp_local)
-                                st.plotly_chart(fig_imp_local, use_container_width=True)
-                        
-                        with col_g2:
-                            if not df_imp_filtrado.empty:
-                                top_modelos_imp = df_imp_filtrado['Modelo_Impressora'].value_counts().head(10).reset_index()
-                                top_modelos_imp.columns = ['Modelo', 'Quantidade']
-                                fig_imp_modelo = px.bar(
-                                    top_modelos_imp, 
-                                    x='Quantidade', 
-                                    y='Modelo', 
-                                    orientation='h', 
-                                    title='Top 10 Modelos de Impressoras', 
-                                    color_discrete_sequence=[config.CORES['azul_petroleo']]
-                                )
-                                fig_imp_modelo = apply_dashboard_theme(fig_imp_modelo)
-                                st.plotly_chart(fig_imp_modelo, use_container_width=True)
-                        
-                        st.markdown("---")
-                        
-                        # Tabela de Impressoras
-                        st.subheader("🖨️ Inventário de Impressoras")
-                        
-                        colunas_imp_exibir = ['Local', 'Nome_Impressora', 'Modelo_Impressora', 'Serial_Impressora', 'IP_Impressora', 'Data_Snapshot_Str']
-                        df_imp_display = df_imp_filtrado[colunas_imp_exibir].copy()
-                        df_imp_display.rename(columns={
-                            'Nome_Impressora': 'Nome',
-                            'Modelo_Impressora': 'Modelo',
-                            'Serial_Impressora': 'Nº de Série (SNMP)',
-                            'IP_Impressora': 'IP',
-                            'Data_Snapshot_Str': 'Último Snapshot'
-                        }, inplace=True)
-                        
-                        st.dataframe(
-                            df_imp_display,
-                            column_config={
-                                "Nº de Série (SNMP)": st.column_config.TextColumn("Nº de Série", width="medium"),
-                                "Modelo": st.column_config.TextColumn("Modelo", width="medium"),
-                                "IP": st.column_config.TextColumn("IP", width="small"),
-                                "Nome": st.column_config.TextColumn("Nome", width="medium")
-                            },
-                            hide_index=True,
-                            use_container_width=True
-                        )
-                        
-                        # Exportação de Impressoras
-                        st.markdown("---")
-                        st.subheader("📥 Exportar Impressoras")
-                        criar_botoes_exportacao(df_imp_display, "impressoras", "Impressoras", "imp")
+            # Renderiza ficha técnica detalhada
+            render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos)
+        else:
+            st.session_state.estacao_selecionada_id = None
 
 # ==============================================================================
-# ABA 3: INVENTÁRIO GB (GOOGLE SHEETS)
+# FUNÇÃO PARA RENDERIZAR FICHA TÉCNICA (DEFINIDA ANTES DO USO)
 # ==============================================================================
-with tab_gb:
-    # CORREÇÃO FASE 1 (Claude #1): st.stop() removido. Agora usa if/else para
-    # isolar a falha do Sheets sem derrubar a aba Administrativa (independente).
-    if df_gb.empty:
-        st.warning("⚠️ Nenhum dado encontrado na planilha GB. Verifique o compartilhamento da planilha.")
+def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
+    """Renderiza painel de detalhe da estação selecionada — REQ 1, REQ 3, REQ 5"""
+    id_estacao = estacao['ID']
+    
+    # Filtra periféricos desta estação
+    monitores_est = df_monitores[df_monitores['Local'] == estacao['Local']] if not df_monitores.empty else pd.DataFrame()
+    monitores_est = monitores_est[monitores_est['Usuario'] == estacao['Usuario']] if not monitores_est.empty else monitores_est
+    
+    impressoras_est = df_impressoras[df_impressoras['Local'] == estacao['Local']] if not df_impressoras.empty else pd.DataFrame()
+    pos_est = df_pos[df_pos['Local'] == estacao['Local']] if not df_pos.empty else pd.DataFrame()
+
+    st.markdown(f"""
+    <div class="detail-panel">
+        <div class="detail-section">
+            <h4>🖥️ Identificação & Hardware</h4>
+            <div class="detail-row">
+                <div class="detail-field">
+                    <div class="detail-field-label">Hostname</div>
+                    <div class="detail-field-value">{estacao['Nome_Computador']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Local</div>
+                    <div class="detail-field-value">{estacao['Local']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Usuário</div>
+                    <div class="detail-field-value">{estacao['Usuario']}</div>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-field">
+                    <div class="detail-field-label">Modelo do Sistema</div>
+                    <div class="detail-field-value">{estacao['Modelo_Sistema']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Processador</div>
+                    <div class="detail-field-value">{estacao['Processador']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Memória RAM</div>
+                    <div class="detail-field-value">{estacao['Memoria_RAM']}</div>
+                </div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-field">
+                    <div class="detail-field-label">Sistema Operacional</div>
+                    <div class="detail-field-value">{estacao['Windows']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Hardware ID</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{estacao['ID']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Último Snapshot</div>
+                    <div class="detail-field-value">{estacao['Data_Snapshot_Str']}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h4>🔗 Suporte Remoto — Ações Rápidas</h4>
+            <div class="detail-row">
+    """, unsafe_allow_html=True)
+
+    # Botões de ação rápida - REQ 1
+    rustdesk_id = estacao.get('RustDesk', '').strip()
+    anydesk_id = estacao.get('AnyDesk', '').strip()
+    teamviewer_id = estacao.get('TeamViewer', '').strip()
+
+    botoes_html = '<div class="action-buttons">'
+    
+    if rustdesk_id:
+        botoes_html += f'''
+            <a class="action-btn rustdesk" href="rustdesk://{rustdesk_id}" target="_blank" title="Conectar via RustDesk">
+                🔗 RustDesk
+            </a>
+            <button class="action-btn copy" onclick="navigator.clipboard.writeText('{rustdesk_id}'); this.textContent='✅ Copiado!'; this.classList.add('copied'); setTimeout(()=>{{this.textContent='📋 Copiar ID'; this.classList.remove('copied');}},2000)" title="Copiar ID RustDesk">
+                📋 Copiar RustDesk ID
+            </button>
+        '''
+    
+    if anydesk_id:
+        botoes_html += f'''
+            <a class="action-btn anydesk" href="anydesk:{anydesk_id}" target="_blank" title="Conectar via AnyDesk">
+                🔗 AnyDesk
+            </a>
+            <button class="action-btn copy" onclick="navigator.clipboard.writeText('{anydesk_id}'); this.textContent='✅ Copiado!'; this.classList.add('copied'); setTimeout(()=>{{this.textContent='📋 Copiar ID'; this.classList.remove('copied');}},2000)" title="Copiar ID AnyDesk">
+                📋 Copiar AnyDesk ID
+            </button>
+        '''
+    
+    if teamviewer_id:
+        botoes_html += f'''
+            <span class="detail-field-value" style="color: var(--texto-secundario); font-size: 0.85rem; padding: 0.5rem 1rem; background: var(--fundo-input); border-radius: var(--radius); border: var(--borda-fina);">
+                💻 TeamViewer: {teamviewer_id}
+            </span>
+        '''
+    
+    if not rustdesk_id and not anydesk_id and not teamviewer_id:
+        botoes_html += '<span class="detail-field-value" style="color: var(--texto-mudo);">Nenhum ID de suporte remoto cadastrado</span>'
+    
+    botoes_html += '</div></div>'
+    st.markdown(botoes_html, unsafe_allow_html=True)
+
+    # Monitores - REQ 3: mostra ID_Unico
+    if not monitores_est.empty:
+        st.markdown("""
+        <div class="detail-section">
+            <h4>🖥️ Monitores Conectados</h4>
+        """, unsafe_allow_html=True)
+        for _, mon in monitores_est.iterrows():
+            id_unico = mon.get('ID_Unico_Monitor', '')
+            serial = mon.get('Serial_Monitor', '')
+            identificador = mon.get('Identificador_Unico', '')
+            st.markdown(f"""
+            <div class="detail-row">
+                <div class="detail-field" style="flex: 2;">
+                    <div class="detail-field-label">Modelo</div>
+                    <div class="detail-field-value">{mon['Modelo_Monitor']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">ID Único (Prioritário)</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{id_unico or '—'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Nº Série (Legado)</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{serial or '—'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Identificador Usado</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.75rem;">{identificador}</div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    # Impressoras - REQ 3: separa físicas/virtuais
+    if not impressoras_est.empty:
+        st.markdown("""
+        <div class="detail-section">
+            <h4>🖨️ Impressoras</h4>
+        """, unsafe_allow_html=True)
+        for _, imp in impressoras_est.iterrows():
+            tipo_badge = "badge-ok" if imp['Tipo_Impressora'] == 'Fisica' else "badge-atencao"
+            tipo_label = "🖨️ Física" if imp['Tipo_Impressora'] == 'Fisica' else "📄 Virtual"
+            st.markdown(f"""
+            <div class="detail-row">
+                <div class="detail-field" style="flex: 2;">
+                    <div class="detail-field-label">Nome</div>
+                    <div class="detail-field-value">{imp['Nome_Impressora']}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Modelo</div>
+                    <div class="detail-field-value">{imp['Modelo_Impressora'] or '—'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Serial</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{imp['Serial_Impressora'] or '—'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">IP</div>
+                    <div class="detail-field-value">{imp['IP_Impressora'] or '—'}</div>
+                </div>
+                <div class="detail-field">
+                    <div class="detail-field-label">Tipo</div>
+                    <div class="detail-field-value"><span class="badge {tipo_badge}">{tipo_label}</span></div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    # Dispositivos POS - REQ 3
+    if not pos_est.empty:
+        st.markdown("""
+        <div class="detail-section">
+            <h4>🏪 Dispositivos POS / PDV</h4>
+        """, unsafe_allow_html=True)
+        for _, pos in pos_est.iterrows():
+            st.markdown(f"""
+            <div class="detail-row">
+                <div class="detail-field" style="flex: 1; min-width: 300px;">
+                    <div class="detail-field-label">Dispositivo Detectado</div>
+                    <div class="detail-field-value">{pos['Dispositivo_POS']}</div>
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    # Adaptadores de Rede (placeholder - dados não extraídos atualmente)
+    st.markdown("""
+        <div class="detail-section">
+            <h4>🌐 Adaptadores de Rede</h4>
+            <div class="detail-field-value" style="color: var(--texto-mudo);">
+                Informação não disponível nos snapshots atuais. 
+                <br><small>Requer atualização do script de coleta (Setup_CPFANI) para incluir seção [REDE].</small>
+            </div>
+        </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
+# ==============================================================================
+# ABA 2: MONITORES
+# ==============================================================================
+with tab_monitores:
+    st.title(f"{config.ABAS_DASHBOARD['monitores']['icone']} {config.ABAS_DASHBOARD['monitores']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['monitores']['descricao']}*")
+    st.markdown("---")
+
+    if df_monitores.empty:
+        st.info("ℹ️ Nenhum monitor encontrado nos snapshots. Aguarde a próxima atualização dos scripts de coleta.")
     else:
-        # FILTROS CONDICIONAIS: Só aparecem quando o relatório GB está selecionado
-        # CORREÇÃO FASE 1: este bloco só executa se df_gb NÃO for vazio,
-        # eliminando o risco de KeyError ao acessar df_gb['Local'] na sidebar.
-        if relatorio_selecionado == "📊 Inventário GB":
-            st.sidebar.markdown("---")
-            st.sidebar.markdown("### 🔍 Filtros GB")
-            
-            locais_gb = sorted(df_gb['Local'].dropna().unique().tolist())
-            tipos_equip = sorted(df_gb['Tipo_Equipamento'].dropna().unique().tolist())
-            status_garantia = sorted(df_gb['Status_Garantia'].dropna().unique().tolist())
-            
-            # CORREÇÃO FASE 1: popula session_state na 1ª renderização
-            if st.session_state.filtro_local_gb is None:
-                st.session_state.filtro_local_gb = locais_gb
-            if st.session_state.filtro_tipo_gb is None:
-                st.session_state.filtro_tipo_gb = tipos_equip
-            if st.session_state.filtro_status_gb is None:
-                st.session_state.filtro_status_gb = status_garantia
-            
-            filtro_local_gb = st.sidebar.multiselect("Local (GB)", options=locais_gb, default=st.session_state.filtro_local_gb, key="filtro_local_gb")
-            filtro_tipo_gb = st.sidebar.multiselect("Tipo de Equipamento", options=tipos_equip, default=st.session_state.filtro_tipo_gb, key="filtro_tipo_gb")
-            filtro_status_gb = st.sidebar.multiselect("Status de Garantia", options=status_garantia, default=st.session_state.filtro_status_gb, key="filtro_status_gb")
-            
-            # CORREÇÃO FASE 1 (Claude #3 / Copilot #4.2): Botão Limpar Filtros GB
-            # CORREÇÃO FASE 2: rótulo "Resetar" (repõe todas as opções, não esvazia)
-            if st.sidebar.button("🔄 Resetar Filtros (GB)", key="limpar_filtros_gb"):
-                st.session_state.filtro_local_gb = None
-                st.session_state.filtro_tipo_gb = None
-                st.session_state.filtro_status_gb = None
+        # Filtros locais para monitores
+        if st.session_state.filtro_local_mon is None:
+            st.session_state.filtro_local_mon = sorted(df_monitores['Local'].dropna().unique().tolist())
+        
+        col_f1, col_f2 = st.columns([2, 1])
+        with col_f1:
+            filtro_local_mon = st.multiselect(
+                "🏪 Local",
+                options=sorted(df_monitores['Local'].dropna().unique().tolist()),
+                key="filtro_local_mon"
+            )
+        with col_f2:
+            busca_mon = st.text_input("🔎 Buscar (Modelo, Serial, ID_Unico, Usuário)", key="busca_mon")
+            if st.button("🔄 Resetar", key="reset_mon", type="secondary"):
+                st.session_state.filtro_local_mon = None
+                st.session_state.busca_mon = ""
                 st.rerun()
+
+        df_mon_filtrado = df_monitores[df_monitores['Local'].isin(filtro_local_mon)].copy()
+        if busca_mon:
+            busca_escaped = re.escape(busca_mon)
+            mask = (
+                df_mon_filtrado['Modelo_Monitor'].str.contains(busca_escaped, case=False, na=False) |
+                df_mon_filtrado['Serial_Monitor'].str.contains(busca_escaped, case=False, na=False) |
+                df_mon_filtrado['ID_Unico_Monitor'].str.contains(busca_escaped, case=False, na=False) |
+                df_mon_filtrado['Usuario'].str.contains(busca_escaped, case=False, na=False)
+            )
+            df_mon_filtrado = df_mon_filtrado[mask]
+
+        # KPIs Monitores
+        col_k1, col_k2, col_k3 = st.columns(3)
+        with col_k1:
+            st.markdown(render_metric_card("Total Monitores", len(df_mon_filtrado), icone=config.ICONES_KPI['monitores_unicos']), unsafe_allow_html=True)
+        with col_k2:
+            st.markdown(render_metric_card("Modelos Únicos", df_mon_filtrado['Modelo_Monitor'].nunique(), icone=config.ICONES_KPI['modelos']), unsafe_allow_html=True)
+        with col_k3:
+            st.markdown(render_metric_card("Locais", df_mon_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+
+        st.markdown("---")
+
+        # Tabela - REQ 3: mostra ID_Unico prioritário
+        df_mon_display = df_mon_filtrado[['Local', 'Usuario', 'Modelo_Monitor', 'ID_Unico_Monitor', 'Serial_Monitor', 'Identificador_Unico', 'Data_Snapshot_Str']].copy()
+        df_mon_display.rename(columns={
+            'Usuario': 'Usuário',
+            'Modelo_Monitor': 'Modelo',
+            'ID_Unico_Monitor': 'ID Único (Prioritário)',
+            'Serial_Monitor': 'Nº Série (Legado)',
+            'Identificador_Unico': 'Identificador Usado',
+            'Data_Snapshot_Str': 'Último Snapshot'
+        }, inplace=True)
+
+        st.dataframe(
+            df_mon_display,
+            column_config={
+                "ID Único (Prioritário)": st.column_config.TextColumn("ID Único", width="medium"),
+                "Nº Série (Legado)": st.column_config.TextColumn("Nº Série", width="medium"),
+                "Identificador Usado": st.column_config.TextColumn("Identificador", width="medium"),
+            },
+            hide_index=True,
+            use_container_width=True
+        )
+
+        # Exportação
+        st.markdown("---")
+        criar_botoes_exportacao(df_mon_display, "monitores_inventario", "Monitores", "monitores")
+
+
+# ==============================================================================
+# ABA 3: IMPRESSORAS & POS
+# ==============================================================================
+with tab_impressoras_pos:
+    st.title(f"{config.ABAS_DASHBOARD['impressoras_pos']['icone']} {config.ABAS_DASHBOARD['impressoras_pos']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['impressoras_pos']['descricao']}*")
+    st.markdown("---")
+
+    # Sub-abas para Impressoras e POS
+    sub_tab_imp, sub_tab_pos = st.tabs(["🖨️ Impressoras", "🏪 Dispositivos POS"])
+
+    # --- SUB-ABA: IMPRESSORAS ---
+    with sub_tab_imp:
+        if df_impressoras.empty:
+            st.info("ℹ️ Nenhuma impressora encontrada nos snapshots.")
         else:
-            # Valores padrão quando o filtro não está visível
-            filtro_local_gb = sorted(df_gb['Local'].dropna().unique().tolist())
-            filtro_tipo_gb = sorted(df_gb['Tipo_Equipamento'].dropna().unique().tolist())
-            filtro_status_gb = sorted(df_gb['Status_Garantia'].dropna().unique().tolist())
-        
-        # Aplicação dos Filtros GB
-        # CORREÇÃO FASE 1 (Copilot #2.1): .copy() explícito evita SettingWithCopyWarning
-        df_gb_filtrado = df_gb[
-            (df_gb['Local'].isin(filtro_local_gb)) &
-            (df_gb['Tipo_Equipamento'].isin(filtro_tipo_gb)) &
-            (df_gb['Status_Garantia'].isin(filtro_status_gb))
-        ].copy()
-        
-        # CORREÇÃO FASE 1 (Copilot #4.1): mensagem quando filtros não retornam resultados
-        if df_gb_filtrado.empty:
-            st.info("ℹ️ Nenhum equipamento GB encontrado com os filtros aplicados. Tente ajustar os filtros.")
-        else:
-            # KPIs do Inventário GB
-            st.title(f"📊 Painel de Inventário GB")
+            # Filtros
+            if st.session_state.filtro_local_imp is None:
+                st.session_state.filtro_local_imp = sorted(df_impressoras['Local'].dropna().unique().tolist())
+            if st.session_state.filtro_tipo_imp is None:
+                st.session_state.filtro_tipo_imp = ['Fisica', 'Virtual']
             
-            col1, col2, col3, col4, col5 = st.columns(5)
+            col_f1, col_f2, col_f3 = st.columns([2, 1, 1])
+            with col_f1:
+                filtro_local_imp = st.multiselect(
+                    "🏪 Local",
+                    options=sorted(df_impressoras['Local'].dropna().unique().tolist()),
+                    key="filtro_local_imp"
+                )
+            with col_f2:
+                filtro_tipo_imp = st.multiselect(
+                    "📋 Tipo",
+                    options=['Fisica', 'Virtual'],
+                    key="filtro_tipo_imp",
+                    format_func=lambda x: "🖨️ Física" if x == 'Fisica' else "📄 Virtual"
+                )
+            with col_f3:
+                busca_imp = st.text_input("🔎 Buscar (Nome, Modelo, Serial, IP)", key="busca_imp")
+                if st.button("🔄 Resetar", key="reset_imp", type="secondary"):
+                    st.session_state.filtro_local_imp = None
+                    st.session_state.filtro_tipo_imp = None
+                    st.session_state.busca_imp = ""
+                    st.rerun()
+
+            df_imp_filtrado = df_impressoras[
+                (df_impressoras['Local'].isin(filtro_local_imp)) &
+                (df_impressoras['Tipo_Impressora'].isin(filtro_tipo_imp))
+            ].copy()
+            if busca_imp:
+                busca_escaped = re.escape(busca_imp)
+                mask = (
+                    df_imp_filtrado['Nome_Impressora'].str.contains(busca_escaped, case=False, na=False) |
+                    df_imp_filtrado['Modelo_Impressora'].str.contains(busca_escaped, case=False, na=False) |
+                    df_imp_filtrado['Serial_Impressora'].str.contains(busca_escaped, case=False, na=False) |
+                    df_imp_filtrado['IP_Impressora'].str.contains(busca_escaped, case=False, na=False)
+                )
+                df_imp_filtrado = df_imp_filtrado[mask]
+
+            # KPIs Impressoras
+            fisicas = len(df_imp_filtrado[df_imp_filtrado['Tipo_Impressora'] == 'Fisica'])
+            virtuais = len(df_imp_filtrado[df_imp_filtrado['Tipo_Impressora'] == 'Virtual'])
             
-            total_gb = len(df_gb_filtrado)
-            total_celulares = len(df_gb_filtrado[df_gb_filtrado['Tipo_Equipamento'] == 'Celular'])
-            total_computadores = len(df_gb_filtrado[df_gb_filtrado['Tipo_Equipamento'] == 'Computador'])
-            garantia_proxima = len(df_gb_filtrado[df_gb_filtrado['Status_Garantia'] == '🟡 Próxima do Vencimento'])
-            garantia_vencida = len(df_gb_filtrado[df_gb_filtrado['Status_Garantia'] == '🔴 Vencida'])
-            
-            # MELHORIA 3: Metric cards com badges para garantias
-            with col1:
-                st.markdown(render_metric_card(
-                    "Total Equipamentos GB",
-                    total_gb,
-                    icone=config.ICONES_KPI['garantias']
-                ), unsafe_allow_html=True)
-            
-            with col2:
-                st.markdown(render_metric_card(
-                    "Celulares",
-                    total_celulares,
-                    icone=config.ICONES_KPI['celulares']
-                ), unsafe_allow_html=True)
-            
-            with col3:
-                st.markdown(render_metric_card(
-                    "Computadores",
-                    total_computadores,
-                    icone=config.ICONES_KPI['total_maquinas']
-                ), unsafe_allow_html=True)
-            
-            with col4:
-                st.markdown(render_metric_card(
-                    "Garantia Próxima",
-                    garantia_proxima,
-                    icone=config.ICONES_KPI['pendentes'],
-                    badge_valor=garantia_proxima,
-                    badge_label="🟡"
-                ), unsafe_allow_html=True)
-            
-            with col5:
-                st.markdown(render_metric_card(
-                    "Garantia Vencida",
-                    garantia_vencida,
-                    icone=config.ICONES_KPI['criticos'],
-                    badge_valor=garantia_vencida,
-                    badge_label="🔴"
-                ), unsafe_allow_html=True)
-            
+            col_k1, col_k2, col_k3, col_k4 = st.columns(4)
+            with col_k1:
+                st.markdown(render_metric_card("Total", len(df_imp_filtrado), icone=config.ICONES_KPI['impressoras_fisicas']), unsafe_allow_html=True)
+            with col_k2:
+                st.markdown(render_metric_card("🖨️ Físicas", fisicas, icone=config.ICONES_KPI['impressoras_fisicas'], valor_classe="ok"), unsafe_allow_html=True)
+            with col_k3:
+                st.markdown(render_metric_card("📄 Virtuais", virtuais, icone="📄", valor_classe="warning" if virtuais > 0 else "ok"), unsafe_allow_html=True)
+            with col_k4:
+                st.markdown(render_metric_card("Locais", df_imp_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+
             st.markdown("---")
-            
-            # Gráficos do Inventário GB
-            st.subheader("📈 Distribuição de Equipamentos GB")
-            col_g1, col_g2, col_g3 = st.columns(3)
-            
-            with col_g1:
-                if not df_gb_filtrado.empty:
-                    fig_local_gb = px.bar(df_gb_filtrado, x='Local', title='Equipamentos por Local', color_discrete_sequence=[config.CORES['ciano_destaque']])
-                    fig_local_gb = apply_dashboard_theme(fig_local_gb)
-                    st.plotly_chart(fig_local_gb, use_container_width=True)
-            
-            with col_g2:
-                if not df_gb_filtrado.empty:
-                    fig_tipo_gb = px.pie(df_gb_filtrado, names='Tipo_Equipamento', title='Distribuição por Tipo', hole=0.4, color_discrete_sequence=[config.CORES['azul_petroleo'], config.CORES['ciano_destaque'], config.CORES['amarelo_alerta']])
-                    fig_tipo_gb = apply_dashboard_theme(fig_tipo_gb)
-                    fig_tipo_gb.update_traces(textposition='inside', textinfo='percent+label')
-                    st.plotly_chart(fig_tipo_gb, use_container_width=True)
-            
-            with col_g3:
-                if not df_gb_filtrado.empty:
-                    # CORREÇÃO FASE 2: busca coluna de modelo sem colidir com
-                    # 'Tipo_Equipamento' (antes gerava gráfico/tabela duplicados)
-                    modelo_col = _detectar_coluna_modelo_gb(df_gb_filtrado)
-                    if modelo_col:
-                        top_modelos = df_gb_filtrado[modelo_col].value_counts().head(10).reset_index()
-                        top_modelos.columns = ['Modelo', 'Quantidade']
-                        fig_modelos = px.bar(top_modelos, x='Quantidade', y='Modelo', orientation='h', title='Top 10 Modelos', color_discrete_sequence=[config.CORES['verde_sucesso']])
-                        fig_modelos = apply_dashboard_theme(fig_modelos)
-                        st.plotly_chart(fig_modelos, use_container_width=True)
-            
-            st.markdown("---")
-            
-            # Tabela Detalhada do Inventário GB
-            st.subheader("📋 Inventário Detalhado GB")
-            
-            # Seleciona colunas para exibição - INCLUINDO Nome_Dispositivo
-            colunas_gb = ['Local', 'Codigo_BPCS', 'Nome_Dispositivo', 'Tipo_Equipamento', 'Status_Garantia', 'Dias_Restantes', 'Data_Garantia_Str']
-            
-            # CORREÇÃO FASE 2: detecção segura da coluna de modelo (sem duplicar 'Tipo_Equipamento')
-            modelo_col = _detectar_coluna_modelo_gb(df_gb_filtrado)
-            if modelo_col:
-                colunas_gb.insert(3, modelo_col)
-            
-            # Adiciona coluna de serial/IMEI se existir
-            serial_col = next((col for col in df_gb_filtrado.columns if 'serial' in col.lower() or 'imei' in col.lower()), None)
-            if serial_col:
-                colunas_gb.insert(4, serial_col)
-            
-            df_gb_display = df_gb_filtrado[colunas_gb].copy()
-            
-            # Renomeia colunas para exibição
-            rename_map = {
-                'Codigo_BPCS': 'Código BPCS',
-                'Nome_Dispositivo': 'Nome do Dispositivo',
-                'Tipo_Equipamento': 'Tipo',
-                'Status_Garantia': 'Status Garantia',
-                'Dias_Restantes': 'Dias Restantes',
-                'Data_Garantia_Str': 'Término Garantia'
-            }
-            if modelo_col:
-                rename_map[modelo_col] = 'Modelo'
-            if serial_col:
-                rename_map[serial_col] = 'Serial/IMEI'
-            
-            df_gb_display.rename(columns=rename_map, inplace=True)
-            
+
+            # Tabela
+            df_imp_display = df_imp_filtrado[['Local', 'Nome_Impressora', 'Modelo_Impressora', 'Serial_Impressora', 'IP_Impressora', 'Tipo_Impressora', 'Data_Snapshot_Str']].copy()
+            df_imp_display['Tipo_Impressora'] = df_imp_display['Tipo_Impressora'].map({'Fisica': '🖨️ Física', 'Virtual': '📄 Virtual'})
+            df_imp_display.rename(columns={
+                'Nome_Impressora': 'Nome',
+                'Modelo_Impressora': 'Modelo',
+                'Serial_Impressora': 'Serial',
+                'IP_Impressora': 'IP',
+                'Tipo_Impressora': 'Tipo',
+                'Data_Snapshot_Str': 'Último Snapshot'
+            }, inplace=True)
+
             st.dataframe(
-                df_gb_display,
+                df_imp_display,
                 column_config={
-                    "Status Garantia": st.column_config.TextColumn("Status", width="small"),
-                    "Dias Restantes": st.column_config.NumberColumn("Dias", format="%d"),
-                    "Código BPCS": st.column_config.TextColumn("BPCS", width="small"),
-                    "Nome do Dispositivo": st.column_config.TextColumn("Nome Dispositivo", width="medium")
+                    "Tipo": st.column_config.TextColumn("Tipo", width="small"),
+                    "Serial": st.column_config.TextColumn("Serial", width="medium"),
+                    "IP": st.column_config.TextColumn("IP", width="medium"),
                 },
                 hide_index=True,
                 use_container_width=True
             )
-            
-            # Botões de Exportação GB
+
+            # Exportação
             st.markdown("---")
-            st.subheader("📥 Exportar Dados GB Filtrados")
-            criar_botoes_exportacao(df_gb_display, "inventario_gb", "Inventario_GB", "gb")
+            criar_botoes_exportacao(df_imp_display, "impressoras_inventario", "Impressoras", "impressoras")
+
+    # --- SUB-ABA: DISPOSITIVOS POS ---
+    with sub_tab_pos:
+        if df_pos.empty:
+            st.info("ℹ️ Nenhum dispositivo POS detectado nos snapshots.")
+            st.caption("💡 Dispositivos POS são extraídos da subseção 'Dispositivos POS brutos' dentro da seção IMPRESSORAS DETECTADA dos snapshots v6.5.0+")
+        else:
+            # Filtros
+            if st.session_state.filtro_local_pos is None:
+                st.session_state.filtro_local_pos = sorted(df_pos['Local'].dropna().unique().tolist())
+            
+            col_f1, col_f2 = st.columns([2, 1])
+            with col_f1:
+                filtro_local_pos = st.multiselect(
+                    "🏪 Local",
+                    options=sorted(df_pos['Local'].dropna().unique().tolist()),
+                    key="filtro_local_pos"
+                )
+            with col_f2:
+                busca_pos = st.text_input("🔎 Buscar (Descrição do dispositivo)", key="busca_pos")
+                if st.button("🔄 Resetar", key="reset_pos", type="secondary"):
+                    st.session_state.filtro_local_pos = None
+                    st.session_state.busca_pos = ""
+                    st.rerun()
+
+            df_pos_filtrado = df_pos[df_pos['Local'].isin(filtro_local_pos)].copy()
+            if busca_pos:
+                busca_escaped = re.escape(busca_pos)
+                df_pos_filtrado = df_pos_filtrado[df_pos_filtrado['Dispositivo_POS'].str.contains(busca_escaped, case=False, na=False)]
+
+            # KPIs POS
+            col_k1, col_k2 = st.columns(2)
+            with col_k1:
+                st.markdown(render_metric_card("Dispositivos POS", len(df_pos_filtrado), icone="🏪"), unsafe_allow_html=True)
+            with col_k2:
+                st.markdown(render_metric_card("Locais", df_pos_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+
+            st.markdown("---")
+
+            # Tabela
+            df_pos_display = df_pos_filtrado[['Local', 'Dispositivo_POS', 'Data_Snapshot_Str']].copy()
+            df_pos_display.rename(columns={
+                'Dispositivo_POS': 'Dispositivo Detectado',
+                'Data_Snapshot_Str': 'Último Snapshot'
+            }, inplace=True)
+
+            st.dataframe(
+                df_pos_display,
+                column_config={
+                    "Dispositivo Detectado": st.column_config.TextColumn("Dispositivo", width="large"),
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+
+            # Exportação
+            st.markdown("---")
+            criar_botoes_exportacao(df_pos_display, "pos_dispositivos", "POS", "pos")
+
 
 # ==============================================================================
-# MELHORIA 4: ABA 4 — EXPORTAÇÃO UNIFICADA (NOVA)
+# ABA 4: DIVERGÊNCIAS & SAÚDE
 # ==============================================================================
-with tab_exportacao:
-    st.title("⚙️ Exportação de Dados")
-    st.markdown(f"*{config.ABAS_DASHBOARD['exportacao']['descricao']}*")
+with tab_div_saude:
+    st.title(f"{config.ABAS_DASHBOARD['divergencias_saude']['icone']} {config.ABAS_DASHBOARD['divergencias_saude']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['divergencias_saude']['descricao']}*")
     st.markdown("---")
-    
-    st.info("ℹ️ Use os botões de exportação disponíveis em cada aba de inventário para baixar os dados filtrados em CSV ou Excel.")
-    
-    st.markdown("---")
-    st.subheader("📦 Resumo dos Dados Disponíveis")
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        st.markdown("#### 🏢 Inventário Administrativo")
-        st.markdown(f"- 💻 Computadores: **{len(df_inventario)}** registros")
-        st.markdown(f"- 📱 Celulares: **{len(df_celulares)}** registros")
-        st.markdown(f"- 🖥️ Monitores: **{len(df_monitores)}** registros")
-        st.markdown(f"- 🖨️ Impressoras: **{len(df_impressoras)}** registros")
-    
-    with col2:
-        st.markdown("#### 📊 Inventário GB")
-        st.markdown(f"- 📦 Equipamentos: **{len(df_gb)}** registros")
-    
-    st.markdown("---")
-    st.markdown("""
-    ### 💡 Dicas de Exportação
-    
-    - **CSV**: Compatível com Excel PT-BR (separador `;` e UTF-8 BOM)
-    - **Excel (.xlsx)**: Formatação automática com sanitização de caracteres especiais
-    - Os dados exportados respeitam os **filtros aplicados** na aba de origem
-    - Use o botão **"🔄 Forçar Atualização dos Dados"** na sidebar para garantir dados recentes antes de exportar
-    """)
+
+    if df_inventario.empty:
+        st.info("ℹ️ Nenhum dado de inventário carregado.")
+    else:
+        # Filtros locais
+        if st.session_state.filtro_local_div is None:
+            st.session_state.filtro_local_div = sorted(df_inventario['Local'].dropna().unique().tolist())
+        if st.session_state.filtro_saude_div is None:
+            st.session_state.filtro_saude_div = ['Ativo', 'Atencao', 'Offline']
+        if st.session_state.filtro_divergencia_div is None:
+            st.session_state.filtro_divergencia_div = [False, True]
+
+        col_f1, col_f2, col_f3 = st.columns(3)
+        with col_f1:
+            filtro_local_div = st.multiselect(
+                "🏪 Local",
+                options=sorted(df_inventario['Local'].dropna().unique().tolist()),
+                key="filtro_local_div"
+            )
+        with col_f2:
+            filtro_saude_div = st.multiselect(
+                "🚦 Saúde",
+                options=['Ativo', 'Atencao', 'Offline'],
+                key="filtro_saude_div",
+                format_func=lambda x: {'Ativo': '🟢 Ativo', 'Atencao': '🟡 Atenção', 'Offline': '🔴 Offline'}[x]
+            )
+        with col_f3:
+            filtro_divergencia_div = st.multiselect(
+                "⚠️ Divergência",
+                options=[False, True],
+                key="filtro_divergencia_div",
+                format_func=lambda x: "⚠️ Com divergência" if x else "✅ Sem divergência"
+            )
+            if st.button("🔄 Resetar", key="reset_div", type="secondary"):
+                st.session_state.filtro_local_div = None
+                st.session_state.filtro_saude_div = None
+                st.session_state.filtro_divergencia_div = None
+                st.rerun()
+
+        df_div = df_inventario[
+            (df_inventario['Local'].isin(filtro_local_div)) &
+            (df_inventario['saude_parque'].isin(filtro_saude_div)) &
+            (df_inventario['divergencia_local'].isin(filtro_divergencia_div))
+        ].copy()
+
+        # --- SEÇÃO 1: DIVERGÊNCIAS LOCAL × HOSTNAME ---
+        st.subheader("⚠️ Divergências Local × Hostname")
+        df_divergencias = df_div[df_div['divergencia_local'] == True].copy()
+        
+        if df_divergencias.empty:
+            st.success("✅ Nenhuma divergência detectada com os filtros atuais.")
+        else:
+            st.warning(f"🚨 **{len(df_divergencias)} estação(ões) com divergência** — O código numérico do Local não confere com o prefixo do Hostname. Indica máquina remanejada sem renomear.")
+            
+            # Extrai códigos para exibição
+            df_divergencias['Cod_Local'] = df_divergencias['Local'].apply(parser.extrair_codigo_local)
+            df_divergencias['Pref_Hostname'] = df_divergencias['Nome_Computador'].apply(parser.extrair_prefixo_hostname)
+            
+            df_div_display = df_divergencias[['Local', 'Cod_Local', 'Nome_Computador', 'Pref_Hostname', 'Usuario', 'saude_parque', 'Data_Snapshot_Str']].copy()
+            df_div_display['saude_parque'] = df_div_display['saude_parque'].map({
+                'Ativo': '🟢 Ativo', 'Atencao': '🟡 Atenção', 'Offline': '🔴 Offline'
+            })
+            df_div_display.rename(columns={
+                'Cod_Local': 'Código Local',
+                'Nome_Computador': 'Hostname',
+                'Pref_Hostname': 'Prefixo Hostname',
+                'Usuario': 'Usuário',
+                'saude_parque': 'Saúde',
+                'Data_Snapshot_Str': 'Último Snapshot'
+            }, inplace=True)
+
+            st.dataframe(
+                df_div_display,
+                column_config={
+                    "Código Local": st.column_config.TextColumn("Cod. Local", width="small"),
+                    "Prefixo Hostname": st.column_config.TextColumn("Pref. Host", width="small"),
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+
+        st.markdown("---")
+
+        # --- SEÇÃO 2: SEMÁFORO DE SAÚDE DO PARQUE ---
+        st.subheader("🚦 Semáforo de Saúde do Parque")
+        
+        # Contadores por saúde
+        saude_counts = df_div['saude_parque'].value_counts().reindex(['Ativo', 'Atencao', 'Offline'], fill_value=0)
+        
+        col_s1, col_s2, col_s3 = st.columns(3)
+        with col_s1:
+            st.markdown(render_metric_card("🟢 Ativas (≤48h)", int(saude_counts.get('Ativo', 0)), icone=config.ICONES_KPI['ativas_48h'], valor_classe="ok"), unsafe_allow_html=True)
+        with col_s2:
+            st.markdown(render_metric_card("🟡 Atenção (48h-7d)", int(saude_counts.get('Atencao', 0)), icone=config.ICONES_KPI['atencao_offline'], valor_classe="warning"), unsafe_allow_html=True)
+        with col_s3:
+            st.markdown(render_metric_card("🔴 Offline (>7d)", int(saude_counts.get('Offline', 0)), icone=config.ICONES_KPI['atencao_offline'], valor_classe="critical"), unsafe_allow_html=True)
+
+        # Gráfico de saúde por local
+        if not df_div.empty:
+            saude_local = df_div.groupby(['Local', 'saude_parque']).size().unstack(fill_value=0)
+            # Garante ordem das colunas
+            for col in ['Ativo', 'Atencao', 'Offline']:
+                if col not in saude_local.columns:
+                    saude_local[col] = 0
+            saude_local = saude_local[['Ativo', 'Atencao', 'Offline']].reset_index()
+            
+            fig_saude_local = px.bar(
+                saude_local, x='Local', y=['Ativo', 'Atencao', 'Offline'],
+                title='Saúde das Estações por Unidade',
+                color_discrete_map={
+                    'Ativo': config.CORES['verde_ativo'],
+                    'Atencao': config.CORES['amarelo_atencao'],
+                    'Offline': config.CORES['vermelho_critico']
+                },
+                barmode='stack'
+            )
+            fig_saude_local = apply_dashboard_theme(fig_saude_local)
+            fig_saude_local.update_layout(xaxis_tickangle=-45, legend_title_text='Status')
+            st.plotly_chart(fig_saude_local, use_container_width=True)
+
+        st.markdown("---")
+
+        # --- SEÇÃO 3: MÁQUINAS OFFLINE / CRÍTICAS (DETALHE) ---
+        st.subheader("🔴 Estações Offline / Críticas (Sem snapshot > 7 dias)")
+        df_offline = df_div[df_div['saude_parque'] == 'Offline'].copy()
+        
+        if df_offline.empty:
+            st.success("✅ Nenhuma estação offline com os filtros atuais.")
+        else:
+            df_offline['Dias_Sem_Snapshot'] = df_offline['Data_Snapshot'].apply(
+                lambda x: int((pd.Timestamp.now(tz=TZ_BR) - (x.tz_localize(TZ_BR) if x.tz is None else x.tz_convert(TZ_BR))).total_seconds() / 86400) if pd.notna(x) else 9999
+            )
+            df_offline = df_offline.sort_values('Dias_Sem_Snapshot', ascending=False)
+            
+            df_off_display = df_offline[['Local', 'Nome_Computador', 'Usuario', 'Dias_Sem_Snapshot', 'Data_Snapshot_Str', 'RustDesk', 'AnyDesk']].copy()
+            df_off_display.rename(columns={
+                'Nome_Computador': 'Hostname',
+                'Usuario': 'Usuário',
+                'Dias_Sem_Snapshot': 'Dias s/ Snapshot',
+                'Data_Snapshot_Str': 'Último Snapshot'
+            }, inplace=True)
+
+            st.dataframe(
+                df_off_display,
+                column_config={
+                    "Dias s/ Snapshot": st.column_config.NumberColumn("Dias", format="%d", width="small"),
+                    "RustDesk": st.column_config.TextColumn("RustDesk", width="medium"),
+                    "AnyDesk": st.column_config.TextColumn("AnyDesk", width="medium"),
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+
+        # Exportação combinada
+        st.markdown("---")
+        st.subheader("📥 Exportar Relatórios de Divergências & Saúde")
+        col_exp1, col_exp2 = st.columns(2)
+        with col_exp1:
+            if not df_divergencias.empty:
+                criar_botoes_exportacao(df_div_display, "divergencias_local_hostname", "Divergencias", "divergencias")
+        with col_exp2:
+            if not df_offline.empty:
+                criar_botoes_exportacao(df_off_display, "estacoes_offline", "Offline", "offline")

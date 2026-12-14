@@ -58,6 +58,13 @@ CACHE_TTL = 3600
 CACHE_TTL_CURTO = 600
 
 # ==============================================================================
+# CONFIGURAÇÕES DE FUSO HORÁRIO
+# ==============================================================================
+import pytz
+TZ_BR = pytz.timezone("America/Sao_Paulo")
+TZ_BR_STR = "America/Sao_Paulo"
+
+# ==============================================================================
 # REGRAS DE NEGÓCIO
 # ==============================================================================
 # Número de dias sem atualização para considerar uma máquina "Desatualizada"
@@ -120,6 +127,8 @@ ICONES_KPI = {
     "rustdesk": "🔗",
     "anydesk": "🔗",
     "teamviewer": "💻",
+    "modelos": "📦",
+    "locais": "📍",
     "default": "📊"
 }
 

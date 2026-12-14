@@ -10,6 +10,9 @@ import drive_client
 import sheets_client
 import parser
 
+# Fuso horário de Brasília (importado do config)
+TZ_BR = config.TZ_BR
+
 # ==============================================================================
 # CONFIGURAÇÃO DA PÁGINA — REQ 5: ENTERPRISE DARK
 # ==============================================================================
@@ -547,6 +550,39 @@ def criar_botoes_exportacao(df_display, prefixo_nome, sheet_name, chave_unico):
         )
 
 # ==============================================================================
+# FUNÇÃO AUXILIAR: CÁLCULO DE DIAS SEM SNAPSHOT
+# ==============================================================================
+def calcular_dias_sem_snapshot(data_snapshot):
+    """
+    Calcula dias entre data_snapshot e agora (Horário de Brasília).
+    Aceita pd.Timestamp, datetime.datetime (com ou sem tz), None, pd.NaT.
+    Retorna int (dias) ou 9999 para datas inválidas/ausentes.
+    """
+    if data_snapshot is None or (isinstance(data_snapshot, float) and pd.isna(data_snapshot)):
+        return 9999
+    if hasattr(data_snapshot, 'tz') and data_snapshot.tz is not None:
+        # pd.Timestamp ou datetime com tz
+        dt = pd.Timestamp(data_snapshot)
+        if dt.tz is None:
+            dt = dt.tz_localize(TZ_BR)
+        elif str(dt.tz) != str(TZ_BR):
+            dt = dt.tz_convert(TZ_BR)
+    else:
+        # datetime naive ou pd.Timestamp sem tz
+        dt = pd.Timestamp(data_snapshot)
+        if dt.tz is None:
+            dt = dt.tz_localize(TZ_BR)
+        elif str(dt.tz) != str(TZ_BR):
+            dt = dt.tz_convert(TZ_BR)
+    
+    if pd.isna(dt):
+        return 9999
+    
+    agora = pd.Timestamp.now(tz=TZ_BR)
+    diff = agora - dt
+    return int(diff.total_seconds() / 86400)
+
+# ==============================================================================
 # CACHE DE PROCESSAMENTO (MELHORIA 7)
 # ==============================================================================
 @st.cache_data(ttl=config.CACHE_TTL_CURTO, show_spinner=False)
@@ -744,28 +780,52 @@ st.markdown(f"""
 # ==============================================================================
 # PREPARAÇÃO DOS DADOS FILTRADOS (BASE PARA TODAS AS ABAS)
 # ==============================================================================
-if not df_inventario.empty:
-    df_base = df_inventario[
-        (df_inventario['Local'].isin(filtro_local)) &
-        (df_inventario['Usuario'].isin(filtro_usuario_admin := st.session_state.filtro_usuario_admin if st.session_state.filtro_usuario_admin else todos_usuarios)) &
-        (df_inventario['Windows'].isin(filtro_windows)) &
-        (df_inventario['saude_parque'].isin(filtro_saude)) &
-        (df_inventario['divergencia_local'].isin(filtro_divergencia))
-    ].copy()
+# Colunas esperadas que podem não existir em snapshots antigos
+_col_local = 'Local' if 'Local' in df_inventario.columns else None
+_col_usuario = 'Usuario' if 'Usuario' in df_inventario.columns else None
+_col_windows = 'Windows' if 'Windows' in df_inventario.columns else None
+_col_saude = 'saude_parque' if 'saude_parque' in df_inventario.columns else None
+_col_div = 'divergencia_local' if 'divergencia_local' in df_inventario.columns else None
+_col_processador = 'Processador' if 'Processador' in df_inventario.columns else None
+_col_nome = 'Nome_Computador' if 'Nome_Computador' in df_inventario.columns else None
+_col_id = 'ID' if 'ID' in df_inventario.columns else None
+_col_rustdesk = 'RustDesk' if 'RustDesk' in df_inventario.columns else None
+_col_anydesk = 'AnyDesk' if 'AnyDesk' in df_inventario.columns else None
+_col_teamviewer = 'TeamViewer' if 'TeamViewer' in df_inventario.columns else None
 
-    if filtro_processador:
+if not df_inventario.empty:
+    mask = pd.Series(True, index=df_inventario.index)
+    if _col_local:
+        mask &= df_inventario[_col_local].isin(filtro_local)
+    if _col_usuario:
+        filtro_usuarios = st.session_state.filtro_usuario_admin if st.session_state.filtro_usuario_admin else todos_usuarios
+        mask &= df_inventario[_col_usuario].isin(filtro_usuarios)
+    if _col_windows:
+        mask &= df_inventario[_col_windows].isin(filtro_windows)
+    if _col_saude:
+        mask &= df_inventario[_col_saude].isin(filtro_saude)
+    if _col_div:
+        mask &= df_inventario[_col_div].isin(filtro_divergencia)
+    
+    df_base = df_inventario[mask].copy()
+
+    if filtro_processador and _col_processador:
         filtro_proc_escaped = re.escape(filtro_processador)
-        df_base = df_base[df_base['Processador'].str.contains(filtro_proc_escaped, case=False, na=False)]
+        df_base = df_base[df_base[_col_processador].str.contains(filtro_proc_escaped, case=False, na=False)]
 
     if busca_geral:
         busca_escaped = re.escape(busca_geral)
-        mask_busca = (
-            df_base['Nome_Computador'].str.contains(busca_escaped, case=False, na=False) |
-            df_base['ID'].str.contains(busca_escaped, case=False, na=False) |
-            df_base['RustDesk'].str.contains(busca_escaped, case=False, na=False) |
-            df_base['AnyDesk'].str.contains(busca_escaped, case=False, na=False) |
-            df_base['TeamViewer'].str.contains(busca_escaped, case=False, na=False)
-        )
+        mask_busca = pd.Series(False, index=df_base.index)
+        if _col_nome:
+            mask_busca |= df_base[_col_nome].str.contains(busca_escaped, case=False, na=False)
+        if _col_id:
+            mask_busca |= df_base[_col_id].str.contains(busca_escaped, case=False, na=False)
+        if _col_rustdesk:
+            mask_busca |= df_base[_col_rustdesk].str.contains(busca_escaped, case=False, na=False)
+        if _col_anydesk:
+            mask_busca |= df_base[_col_anydesk].str.contains(busca_escaped, case=False, na=False)
+        if _col_teamviewer:
+            mask_busca |= df_base[_col_teamviewer].str.contains(busca_escaped, case=False, na=False)
         df_base = df_base[mask_busca]
 else:
     df_base = pd.DataFrame()
@@ -806,17 +866,17 @@ with tab_visao:
 
     kpi_cols = st.columns(6)
     with kpi_cols[0]:
-        st.markdown(render_metric_card("Total de Estações", total_estacoes, icone=config.ICONES_KPI['total_estacoes']), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Total de Estações", total_estacoes, icone=config.ICONES_KPI.get('total_estacoes', '📊')), unsafe_allow_html=True)
     with kpi_cols[1]:
-        st.markdown(render_metric_card("Ativas (≤48h)", ativas_48h, icone=config.ICONES_KPI['ativas_48h'], valor_classe="ok"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Ativas (≤48h)", ativas_48h, icone=config.ICONES_KPI.get('ativas_48h', '📊'), valor_classe="ok"), unsafe_allow_html=True)
     with kpi_cols[2]:
-        st.markdown(render_metric_card("Atenção / Offline", atencao_offline, icone=config.ICONES_KPI['atencao_offline'], valor_classe="warning" if atencao_offline > 0 else "ok"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Atenção / Offline", atencao_offline, icone=config.ICONES_KPI.get('atencao_offline', '📊'), valor_classe="warning" if atencao_offline > 0 else "ok"), unsafe_allow_html=True)
     with kpi_cols[3]:
-        st.markdown(render_metric_card("Monitores Únicos", monitores_unicos, icone=config.ICONES_KPI['monitores_unicos']), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Monitores Únicos", monitores_unicos, icone=config.ICONES_KPI.get('monitores_unicos', '📊')), unsafe_allow_html=True)
     with kpi_cols[4]:
-        st.markdown(render_metric_card("Impressoras Físicas", impressoras_fisicas, icone=config.ICONES_KPI['impressoras_fisicas']), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Impressoras Físicas", impressoras_fisicas, icone=config.ICONES_KPI.get('impressoras_fisicas', '📊')), unsafe_allow_html=True)
     with kpi_cols[5]:
-        st.markdown(render_metric_card("Divergências Unidade", divergencias, icone=config.ICONES_KPI['divergencias_unidade'], valor_classe="warning" if divergencias > 0 else "ok"), unsafe_allow_html=True)
+        st.markdown(render_metric_card("Divergências Unidade", divergencias, icone=config.ICONES_KPI.get('divergencias_unidade', '📊'), valor_classe="warning" if divergencias > 0 else "ok"), unsafe_allow_html=True)
 
     st.markdown("---")
 
@@ -1051,11 +1111,12 @@ def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
             id_unico = mon.get('ID_Unico_Monitor', '')
             serial = mon.get('Serial_Monitor', '')
             identificador = mon.get('Identificador_Unico', '')
+            modelo = mon.get('Modelo_Monitor', '—')
             st.markdown(f"""
             <div class="detail-row">
                 <div class="detail-field" style="flex: 2;">
                     <div class="detail-field-label">Modelo</div>
-                    <div class="detail-field-value">{mon['Modelo_Monitor']}</div>
+                    <div class="detail-field-value">{modelo}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">ID Único (Prioritário)</div>
@@ -1080,25 +1141,26 @@ def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
             <h4>🖨️ Impressoras</h4>
         """, unsafe_allow_html=True)
         for _, imp in impressoras_est.iterrows():
-            tipo_badge = "badge-ok" if imp['Tipo_Impressora'] == 'Fisica' else "badge-atencao"
-            tipo_label = "🖨️ Física" if imp['Tipo_Impressora'] == 'Fisica' else "📄 Virtual"
+            tipo = imp.get('Tipo_Impressora', 'Fisica')
+            tipo_badge = "badge-ok" if tipo == 'Fisica' else "badge-atencao"
+            tipo_label = "🖨️ Física" if tipo == 'Fisica' else "📄 Virtual"
             st.markdown(f"""
             <div class="detail-row">
                 <div class="detail-field" style="flex: 2;">
                     <div class="detail-field-label">Nome</div>
-                    <div class="detail-field-value">{imp['Nome_Impressora']}</div>
+                    <div class="detail-field-value">{imp.get('Nome_Impressora', '—')}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">Modelo</div>
-                    <div class="detail-field-value">{imp['Modelo_Impressora'] or '—'}</div>
+                    <div class="detail-field-value">{imp.get('Modelo_Impressora', '—')}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">Serial</div>
-                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{imp['Serial_Impressora'] or '—'}</div>
+                    <div class="detail-field-value" style="font-family: monospace; font-size: 0.8rem;">{imp.get('Serial_Impressora', '—')}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">IP</div>
-                    <div class="detail-field-value">{imp['IP_Impressora'] or '—'}</div>
+                    <div class="detail-field-value">{imp.get('IP_Impressora', '—')}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">Tipo</div>
@@ -1119,7 +1181,7 @@ def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
             <div class="detail-row">
                 <div class="detail-field" style="flex: 1; min-width: 300px;">
                     <div class="detail-field-label">Dispositivo Detectado</div>
-                    <div class="detail-field-value">{pos['Dispositivo_POS']}</div>
+                    <div class="detail-field-value">{pos.get('Dispositivo_POS', '—')}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
@@ -1168,38 +1230,50 @@ with tab_monitores:
                 st.session_state.busca_mon = ""
                 st.rerun()
 
-        df_mon_filtrado = df_monitores[df_monitores['Local'].isin(filtro_local_mon)].copy()
+        # Filtros seguros com verificação de colunas
+        df_mon_filtrado = df_monitores.copy()
+        if 'Local' in df_mon_filtrado.columns:
+            df_mon_filtrado = df_mon_filtrado[df_mon_filtrado['Local'].isin(filtro_local_mon)].copy()
         if busca_mon:
             busca_escaped = re.escape(busca_mon)
-            mask = (
-                df_mon_filtrado['Modelo_Monitor'].str.contains(busca_escaped, case=False, na=False) |
-                df_mon_filtrado['Serial_Monitor'].str.contains(busca_escaped, case=False, na=False) |
-                df_mon_filtrado['ID_Unico_Monitor'].str.contains(busca_escaped, case=False, na=False) |
-                df_mon_filtrado['Usuario'].str.contains(busca_escaped, case=False, na=False)
-            )
+            mask = pd.Series(False, index=df_mon_filtrado.index)
+            if 'Modelo_Monitor' in df_mon_filtrado.columns:
+                mask |= df_mon_filtrado['Modelo_Monitor'].str.contains(busca_escaped, case=False, na=False)
+            if 'Serial_Monitor' in df_mon_filtrado.columns:
+                mask |= df_mon_filtrado['Serial_Monitor'].str.contains(busca_escaped, case=False, na=False)
+            if 'ID_Unico_Monitor' in df_mon_filtrado.columns:
+                mask |= df_mon_filtrado['ID_Unico_Monitor'].str.contains(busca_escaped, case=False, na=False)
+            if 'Usuario' in df_mon_filtrado.columns:
+                mask |= df_mon_filtrado['Usuario'].str.contains(busca_escaped, case=False, na=False)
             df_mon_filtrado = df_mon_filtrado[mask]
 
         # KPIs Monitores
         col_k1, col_k2, col_k3 = st.columns(3)
         with col_k1:
-            st.markdown(render_metric_card("Total Monitores", len(df_mon_filtrado), icone=config.ICONES_KPI['monitores_unicos']), unsafe_allow_html=True)
+            st.markdown(render_metric_card("Total Monitores", len(df_mon_filtrado), icone=config.ICONES_KPI.get('monitores_unicos', '📊')), unsafe_allow_html=True)
         with col_k2:
-            st.markdown(render_metric_card("Modelos Únicos", df_mon_filtrado['Modelo_Monitor'].nunique(), icone=config.ICONES_KPI['modelos']), unsafe_allow_html=True)
+            st.markdown(render_metric_card("Modelos Únicos", df_mon_filtrado['Modelo_Monitor'].nunique() if 'Modelo_Monitor' in df_mon_filtrado.columns else 0, icone=config.ICONES_KPI.get('modelos', '📊')), unsafe_allow_html=True)
         with col_k3:
-            st.markdown(render_metric_card("Locais", df_mon_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+            st.markdown(render_metric_card("Locais", df_mon_filtrado['Local'].nunique() if 'Local' in df_mon_filtrado.columns else 0, icone=config.ICONES_KPI.get('locais', '📊')), unsafe_allow_html=True)
 
         st.markdown("---")
 
-        # Tabela - REQ 3: mostra ID_Unico prioritário
-        df_mon_display = df_mon_filtrado[['Local', 'Usuario', 'Modelo_Monitor', 'ID_Unico_Monitor', 'Serial_Monitor', 'Identificador_Unico', 'Data_Snapshot_Str']].copy()
-        df_mon_display.rename(columns={
+        # Tabela - REQ 3: mostra ID_Unico prioritário (seguro para colunas faltando)
+        mon_display_cols = []
+        for col in ['Local', 'Usuario', 'Modelo_Monitor', 'ID_Unico_Monitor', 'Serial_Monitor', 'Identificador_Unico', 'Data_Snapshot_Str']:
+            if col in df_mon_filtrado.columns:
+                mon_display_cols.append(col)
+        df_mon_display = df_mon_filtrado[mon_display_cols].copy() if mon_display_cols else pd.DataFrame()
+        
+        rename_map = {
             'Usuario': 'Usuário',
             'Modelo_Monitor': 'Modelo',
             'ID_Unico_Monitor': 'ID Único (Prioritário)',
             'Serial_Monitor': 'Nº Série (Legado)',
             'Identificador_Unico': 'Identificador Usado',
             'Data_Snapshot_Str': 'Último Snapshot'
-        }, inplace=True)
+        }
+        df_mon_display.rename(columns={k: v for k, v in rename_map.items() if k in df_mon_display.columns}, inplace=True)
 
         st.dataframe(
             df_mon_display,
@@ -1261,47 +1335,63 @@ with tab_impressoras_pos:
                     st.session_state.busca_imp = ""
                     st.rerun()
 
-            df_imp_filtrado = df_impressoras[
-                (df_impressoras['Local'].isin(filtro_local_imp)) &
-                (df_impressoras['Tipo_Impressora'].isin(filtro_tipo_imp))
-            ].copy()
+            # Filtros seguros com verificação de colunas
+            df_imp_filtrado = df_impressoras.copy()
+            if 'Local' in df_imp_filtrado.columns:
+                df_imp_filtrado = df_imp_filtrado[df_imp_filtrado['Local'].isin(filtro_local_imp)].copy()
+            if 'Tipo_Impressora' in df_imp_filtrado.columns:
+                df_imp_filtrado = df_imp_filtrado[df_imp_filtrado['Tipo_Impressora'].isin(filtro_tipo_imp)].copy()
             if busca_imp:
                 busca_escaped = re.escape(busca_imp)
-                mask = (
-                    df_imp_filtrado['Nome_Impressora'].str.contains(busca_escaped, case=False, na=False) |
-                    df_imp_filtrado['Modelo_Impressora'].str.contains(busca_escaped, case=False, na=False) |
-                    df_imp_filtrado['Serial_Impressora'].str.contains(busca_escaped, case=False, na=False) |
-                    df_imp_filtrado['IP_Impressora'].str.contains(busca_escaped, case=False, na=False)
-                )
+                mask = pd.Series(False, index=df_imp_filtrado.index)
+                if 'Nome_Impressora' in df_imp_filtrado.columns:
+                    mask |= df_imp_filtrado['Nome_Impressora'].str.contains(busca_escaped, case=False, na=False)
+                if 'Modelo_Impressora' in df_imp_filtrado.columns:
+                    mask |= df_imp_filtrado['Modelo_Impressora'].str.contains(busca_escaped, case=False, na=False)
+                if 'Serial_Impressora' in df_imp_filtrado.columns:
+                    mask |= df_imp_filtrado['Serial_Impressora'].str.contains(busca_escaped, case=False, na=False)
+                if 'IP_Impressora' in df_imp_filtrado.columns:
+                    mask |= df_imp_filtrado['IP_Impressora'].str.contains(busca_escaped, case=False, na=False)
                 df_imp_filtrado = df_imp_filtrado[mask]
 
             # KPIs Impressoras
-            fisicas = len(df_imp_filtrado[df_imp_filtrado['Tipo_Impressora'] == 'Fisica'])
-            virtuais = len(df_imp_filtrado[df_imp_filtrado['Tipo_Impressora'] == 'Virtual'])
+            tipo_col = 'Tipo_Impressora' if 'Tipo_Impressora' in df_imp_filtrado.columns else None
+            local_col = 'Local' if 'Local' in df_imp_filtrado.columns else None
+            
+            fisicas = len(df_imp_filtrado[df_imp_filtrado[tipo_col] == 'Fisica']) if tipo_col else 0
+            virtuais = len(df_imp_filtrado[df_imp_filtrado[tipo_col] == 'Virtual']) if tipo_col else 0
             
             col_k1, col_k2, col_k3, col_k4 = st.columns(4)
             with col_k1:
-                st.markdown(render_metric_card("Total", len(df_imp_filtrado), icone=config.ICONES_KPI['impressoras_fisicas']), unsafe_allow_html=True)
+                st.markdown(render_metric_card("Total", len(df_imp_filtrado), icone=config.ICONES_KPI.get('impressoras_fisicas', '📊')), unsafe_allow_html=True)
             with col_k2:
-                st.markdown(render_metric_card("🖨️ Físicas", fisicas, icone=config.ICONES_KPI['impressoras_fisicas'], valor_classe="ok"), unsafe_allow_html=True)
+                st.markdown(render_metric_card("🖨️ Físicas", fisicas, icone=config.ICONES_KPI.get('impressoras_fisicas', '📊'), valor_classe="ok"), unsafe_allow_html=True)
             with col_k3:
                 st.markdown(render_metric_card("📄 Virtuais", virtuais, icone="📄", valor_classe="warning" if virtuais > 0 else "ok"), unsafe_allow_html=True)
             with col_k4:
-                st.markdown(render_metric_card("Locais", df_imp_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+                st.markdown(render_metric_card("Locais", df_imp_filtrado[local_col].nunique() if local_col else 0, icone=config.ICONES_KPI.get('locais', '📊')), unsafe_allow_html=True)
 
             st.markdown("---")
 
-            # Tabela
-            df_imp_display = df_imp_filtrado[['Local', 'Nome_Impressora', 'Modelo_Impressora', 'Serial_Impressora', 'IP_Impressora', 'Tipo_Impressora', 'Data_Snapshot_Str']].copy()
-            df_imp_display['Tipo_Impressora'] = df_imp_display['Tipo_Impressora'].map({'Fisica': '🖨️ Física', 'Virtual': '📄 Virtual'})
-            df_imp_display.rename(columns={
+            # Tabela (seguro para colunas faltando)
+            imp_display_cols = []
+            for col in ['Local', 'Nome_Impressora', 'Modelo_Impressora', 'Serial_Impressora', 'IP_Impressora', 'Tipo_Impressora', 'Data_Snapshot_Str']:
+                if col in df_imp_filtrado.columns:
+                    imp_display_cols.append(col)
+            df_imp_display = df_imp_filtrado[imp_display_cols].copy() if imp_display_cols else pd.DataFrame()
+            
+            if 'Tipo_Impressora' in df_imp_display.columns:
+                df_imp_display['Tipo_Impressora'] = df_imp_display['Tipo_Impressora'].map({'Fisica': '🖨️ Física', 'Virtual': '📄 Virtual'})
+            
+            rename_map = {
                 'Nome_Impressora': 'Nome',
                 'Modelo_Impressora': 'Modelo',
                 'Serial_Impressora': 'Serial',
                 'IP_Impressora': 'IP',
                 'Tipo_Impressora': 'Tipo',
                 'Data_Snapshot_Str': 'Último Snapshot'
-            }, inplace=True)
+            }
+            df_imp_display.rename(columns={k: v for k, v in rename_map.items() if k in df_imp_display.columns}, inplace=True)
 
             st.dataframe(
                 df_imp_display,
@@ -1342,26 +1432,36 @@ with tab_impressoras_pos:
                     st.session_state.busca_pos = ""
                     st.rerun()
 
-            df_pos_filtrado = df_pos[df_pos['Local'].isin(filtro_local_pos)].copy()
-            if busca_pos:
-                busca_escaped = re.escape(busca_pos)
-                df_pos_filtrado = df_pos_filtrado[df_pos_filtrado['Dispositivo_POS'].str.contains(busca_escaped, case=False, na=False)]
+            # Verifica se df_pos não está vazio e tem as colunas necessárias
+            if not df_pos.empty and 'Local' in df_pos.columns:
+                df_pos_filtrado = df_pos[df_pos['Local'].isin(filtro_local_pos)].copy()
+                if busca_pos and 'Dispositivo_POS' in df_pos_filtrado.columns:
+                    busca_escaped = re.escape(busca_pos)
+                    df_pos_filtrado = df_pos_filtrado[df_pos_filtrado['Dispositivo_POS'].str.contains(busca_escaped, case=False, na=False)]
+            else:
+                df_pos_filtrado = pd.DataFrame()
 
             # KPIs POS
             col_k1, col_k2 = st.columns(2)
             with col_k1:
                 st.markdown(render_metric_card("Dispositivos POS", len(df_pos_filtrado), icone="🏪"), unsafe_allow_html=True)
             with col_k2:
-                st.markdown(render_metric_card("Locais", df_pos_filtrado['Local'].nunique(), icone=config.ICONES_KPI['locais']), unsafe_allow_html=True)
+                st.markdown(render_metric_card("Locais", df_pos_filtrado['Local'].nunique() if not df_pos_filtrado.empty and 'Local' in df_pos_filtrado.columns else 0, icone=config.ICONES_KPI.get('locais', '📊')), unsafe_allow_html=True)
 
             st.markdown("---")
 
-            # Tabela
-            df_pos_display = df_pos_filtrado[['Local', 'Dispositivo_POS', 'Data_Snapshot_Str']].copy()
-            df_pos_display.rename(columns={
+            # Tabela (seguro para colunas faltando)
+            pos_display_cols = []
+            for col in ['Local', 'Dispositivo_POS', 'Data_Snapshot_Str']:
+                if col in df_pos_filtrado.columns:
+                    pos_display_cols.append(col)
+            df_pos_display = df_pos_filtrado[pos_display_cols].copy() if pos_display_cols else pd.DataFrame()
+            
+            rename_map = {
                 'Dispositivo_POS': 'Dispositivo Detectado',
                 'Data_Snapshot_Str': 'Último Snapshot'
-            }, inplace=True)
+            }
+            df_pos_display.rename(columns={k: v for k, v in rename_map.items() if k in df_pos_display.columns}, inplace=True)
 
             st.dataframe(
                 df_pos_display,
@@ -1423,37 +1523,56 @@ with tab_div_saude:
                 st.session_state.filtro_divergencia_div = None
                 st.rerun()
 
-        df_div = df_inventario[
-            (df_inventario['Local'].isin(filtro_local_div)) &
-            (df_inventario['saude_parque'].isin(filtro_saude_div)) &
-            (df_inventario['divergencia_local'].isin(filtro_divergencia_div))
-        ].copy()
+        # Filtros seguros com verificação de colunas
+        df_div = df_inventario.copy()
+        mask = pd.Series(True, index=df_div.index)
+        if 'Local' in df_div.columns:
+            mask &= df_div['Local'].isin(filtro_local_div)
+        if 'saude_parque' in df_div.columns:
+            mask &= df_div['saude_parque'].isin(filtro_saude_div)
+        if 'divergencia_local' in df_div.columns:
+            mask &= df_div['divergencia_local'].isin(filtro_divergencia_div)
+        df_div = df_div[mask].copy()
 
         # --- SEÇÃO 1: DIVERGÊNCIAS LOCAL × HOSTNAME ---
         st.subheader("⚠️ Divergências Local × Hostname")
-        df_divergencias = df_div[df_div['divergencia_local'] == True].copy()
+        if 'divergencia_local' in df_div.columns:
+            df_divergencias = df_div[df_div['divergencia_local'] == True].copy()
+        else:
+            df_divergencias = pd.DataFrame()
         
         if df_divergencias.empty:
             st.success("✅ Nenhuma divergência detectada com os filtros atuais.")
         else:
             st.warning(f"🚨 **{len(df_divergencias)} estação(ões) com divergência** — O código numérico do Local não confere com o prefixo do Hostname. Indica máquina remanejada sem renomear.")
             
-            # Extrai códigos para exibição
-            df_divergencias['Cod_Local'] = df_divergencias['Local'].apply(parser.extrair_codigo_local)
-            df_divergencias['Pref_Hostname'] = df_divergencias['Nome_Computador'].apply(parser.extrair_prefixo_hostname)
+            # Extrai códigos para exibição (seguro)
+            if 'Local' in df_divergencias.columns:
+                df_divergencias['Cod_Local'] = df_divergencias['Local'].apply(parser.extrair_codigo_local)
+            if 'Nome_Computador' in df_divergencias.columns:
+                df_divergencias['Pref_Hostname'] = df_divergencias['Nome_Computador'].apply(parser.extrair_prefixo_hostname)
             
-            df_div_display = df_divergencias[['Local', 'Cod_Local', 'Nome_Computador', 'Pref_Hostname', 'Usuario', 'saude_parque', 'Data_Snapshot_Str']].copy()
-            df_div_display['saude_parque'] = df_div_display['saude_parque'].map({
-                'Ativo': '🟢 Ativo', 'Atencao': '🟡 Atenção', 'Offline': '🔴 Offline'
-            })
-            df_div_display.rename(columns={
+            # Seleciona apenas colunas que existem
+            display_cols = []
+            for col in ['Local', 'Cod_Local', 'Nome_Computador', 'Pref_Hostname', 'Usuario', 'saude_parque', 'Data_Snapshot_Str']:
+                if col in df_divergencias.columns:
+                    display_cols.append(col)
+            df_div_display = df_divergencias[display_cols].copy() if display_cols else pd.DataFrame()
+            
+            if 'saude_parque' in df_div_display.columns:
+                df_div_display['saude_parque'] = df_div_display['saude_parque'].map({
+                    'Ativo': '🟢 Ativo', 'Atencao': '🟡 Atenção', 'Offline': '🔴 Offline'
+                })
+            
+            rename_map = {
                 'Cod_Local': 'Código Local',
                 'Nome_Computador': 'Hostname',
                 'Pref_Hostname': 'Prefixo Hostname',
                 'Usuario': 'Usuário',
                 'saude_parque': 'Saúde',
                 'Data_Snapshot_Str': 'Último Snapshot'
-            }, inplace=True)
+            }
+            df_div_display.rename(columns={k: v for k, v in rename_map.items() if k in df_div_display.columns}, inplace=True)
 
             st.dataframe(
                 df_div_display,
@@ -1470,16 +1589,19 @@ with tab_div_saude:
         # --- SEÇÃO 2: SEMÁFORO DE SAÚDE DO PARQUE ---
         st.subheader("🚦 Semáforo de Saúde do Parque")
         
-        # Contadores por saúde
-        saude_counts = df_div['saude_parque'].value_counts().reindex(['Ativo', 'Atencao', 'Offline'], fill_value=0)
+        # Contadores por saúde - seguro para df vazio
+        if not df_div.empty and 'saude_parque' in df_div.columns:
+            saude_counts = df_div['saude_parque'].value_counts().reindex(['Ativo', 'Atencao', 'Offline'], fill_value=0)
+        else:
+            saude_counts = pd.Series({'Ativo': 0, 'Atencao': 0, 'Offline': 0})
         
         col_s1, col_s2, col_s3 = st.columns(3)
         with col_s1:
-            st.markdown(render_metric_card("🟢 Ativas (≤48h)", int(saude_counts.get('Ativo', 0)), icone=config.ICONES_KPI['ativas_48h'], valor_classe="ok"), unsafe_allow_html=True)
+            st.markdown(render_metric_card("🟢 Ativas (≤48h)", int(saude_counts.get('Ativo', 0)), icone=config.ICONES_KPI.get('ativas_48h', '📊'), valor_classe="ok"), unsafe_allow_html=True)
         with col_s2:
-            st.markdown(render_metric_card("🟡 Atenção (48h-7d)", int(saude_counts.get('Atencao', 0)), icone=config.ICONES_KPI['atencao_offline'], valor_classe="warning"), unsafe_allow_html=True)
+            st.markdown(render_metric_card("🟡 Atenção (48h-7d)", int(saude_counts.get('Atencao', 0)), icone=config.ICONES_KPI.get('atencao_offline', '📊'), valor_classe="warning"), unsafe_allow_html=True)
         with col_s3:
-            st.markdown(render_metric_card("🔴 Offline (>7d)", int(saude_counts.get('Offline', 0)), icone=config.ICONES_KPI['atencao_offline'], valor_classe="critical"), unsafe_allow_html=True)
+            st.markdown(render_metric_card("🔴 Offline (>7d)", int(saude_counts.get('Offline', 0)), icone=config.ICONES_KPI.get('atencao_offline', '📊'), valor_classe="critical"), unsafe_allow_html=True)
 
         # Gráfico de saúde por local
         if not df_div.empty:
@@ -1508,23 +1630,32 @@ with tab_div_saude:
 
         # --- SEÇÃO 3: MÁQUINAS OFFLINE / CRÍTICAS (DETALHE) ---
         st.subheader("🔴 Estações Offline / Críticas (Sem snapshot > 7 dias)")
-        df_offline = df_div[df_div['saude_parque'] == 'Offline'].copy()
+        if 'saude_parque' in df_div.columns:
+            df_offline = df_div[df_div['saude_parque'] == 'Offline'].copy()
+        else:
+            df_offline = pd.DataFrame()
         
         if df_offline.empty:
             st.success("✅ Nenhuma estação offline com os filtros atuais.")
         else:
-            df_offline['Dias_Sem_Snapshot'] = df_offline['Data_Snapshot'].apply(
-                lambda x: int((pd.Timestamp.now(tz=TZ_BR) - (x.tz_localize(TZ_BR) if x.tz is None else x.tz_convert(TZ_BR))).total_seconds() / 86400) if pd.notna(x) else 9999
-            )
-            df_offline = df_offline.sort_values('Dias_Sem_Snapshot', ascending=False)
+            if 'Data_Snapshot' in df_offline.columns:
+                df_offline['Dias_Sem_Snapshot'] = df_offline['Data_Snapshot'].apply(calcular_dias_sem_snapshot)
+                df_offline = df_offline.sort_values('Dias_Sem_Snapshot', ascending=False)
             
-            df_off_display = df_offline[['Local', 'Nome_Computador', 'Usuario', 'Dias_Sem_Snapshot', 'Data_Snapshot_Str', 'RustDesk', 'AnyDesk']].copy()
-            df_off_display.rename(columns={
+            # Seleciona apenas colunas que existem
+            display_cols = []
+            for col in ['Local', 'Nome_Computador', 'Usuario', 'Dias_Sem_Snapshot', 'Data_Snapshot_Str', 'RustDesk', 'AnyDesk']:
+                if col in df_offline.columns:
+                    display_cols.append(col)
+            df_off_display = df_offline[display_cols].copy() if display_cols else pd.DataFrame()
+            
+            rename_map = {
                 'Nome_Computador': 'Hostname',
                 'Usuario': 'Usuário',
                 'Dias_Sem_Snapshot': 'Dias s/ Snapshot',
                 'Data_Snapshot_Str': 'Último Snapshot'
-            }, inplace=True)
+            }
+            df_off_display.rename(columns={k: v for k, v in rename_map.items() if k in df_off_display.columns}, inplace=True)
 
             st.dataframe(
                 df_off_display,

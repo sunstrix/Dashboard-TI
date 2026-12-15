@@ -291,6 +291,18 @@ INTERNAL_DISPLAY_MODELS = {
 INTERNAL_DISPLAY_SERIAL_PREFIXES = ("sem-sn-",)
 
 # ==============================================================================
+# SERIAIS INVÁLIDOS — Validação de periféricos (monitores, impressoras)
+# ==============================================================================
+# Placeholders comuns de serial ausente/inválido (normalizados para MINÚSCULAS)
+# Usado em parser.py para validação de monitores e impressoras
+# O parser faz .lower() antes de comparar, então os valores aqui devem ser lowercase
+SERIAIS_INVALIDOS = {
+    "", "0", "n/a", "na", "none", "null", "unknown", "desconhecido",
+    "to be filled by o.e.m.", "default string", "123456789", "00000000",
+    "sem série", "sem serie", "sem sn", "s/n", "sn"
+}
+
+# ==============================================================================
 # IMPRESSORAS VIRTUAIS DO WINDOWS — REQ 3: CLASSIFICAÇÃO AUTOMÁTICA
 # ==============================================================================
 # Nomes (parciais, case-insensitive) que identificam impressoras virtuais

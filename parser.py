@@ -12,10 +12,8 @@ TZ_BR = pytz.timezone("America/Sao_Paulo")
 # ==============================================================================
 # CONSTANTES DE VALIDAÇÃO DE PERIFÉRICOS
 # ==============================================================================
-SERIAIS_INVALIDOS = {
-    "", "0", "n/a", "na", "-", "--", "null", "none",
-    "sem série", "sem serie", "sem sn", "s/n", "sn"
-}
+# Usa getattr para acesso seguro (blindagem) com fallback vazio
+_SERIAIS_INVALIDOS = getattr(config, "SERIAIS_INVALIDOS", set())
 
 # ==============================================================================
 # FUNÇÃO UTILITÁRIA: SANITIZAÇÃO DE VALORES
@@ -325,11 +323,11 @@ def _eh_tela_interna_notebook(modelo_monitor, serial_monitor, id_unico_monitor, 
     
     # Serial inválido: vazio, "0", "n/a", ou iniciando com "sem-sn-"
     serial_invalido = (
-        serial_check in config.SERIAIS_INVALIDOS or
+        serial_check in _SERIAIS_INVALIDOS or
         any(serial_check.startswith(p) for p in config.INTERNAL_DISPLAY_SERIAL_PREFIXES)
     )
     id_unico_invalido = (
-        id_unico_check in config.SERIAIS_INVALIDOS or
+        id_unico_check in _SERIAIS_INVALIDOS or
         any(id_unico_check.startswith(p) for p in config.INTERNAL_DISPLAY_SERIAL_PREFIXES)
     )
     
@@ -384,10 +382,10 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot, model
         serial = sanitizar_valor(serial)
 
         # Validação: usa ID_Unico se válido, senão serial
-        identificador = id_unico if id_unico and id_unico.strip().lower() not in SERIAIS_INVALIDOS else serial
+        identificador = id_unico if id_unico and id_unico.strip().lower() not in _SERIAIS_INVALIDOS else serial
         identificador_normalizado = identificador.strip().lower() if isinstance(identificador, str) else ""
 
-        if modelo and identificador_normalizado not in SERIAIS_INVALIDOS:
+        if modelo and identificador_normalizado not in _SERIAIS_INVALIDOS:
             is_monitor_interno = _eh_tela_interna_notebook(modelo, serial, id_unico, is_notebook)
             monitores.append({
                 "Local": local,
@@ -469,7 +467,7 @@ def parsear_impressoras_do_snapshot(conteudo, local, data_snapshot):
         ip = sanitizar_valor(ip)
 
         serial_normalizado = serial.strip().lower() if isinstance(serial, str) else ""
-        if serial_normalizado in SERIAIS_INVALIDOS:
+        if serial_normalizado in _SERIAIS_INVALIDOS:
             continue
 
         if nome:

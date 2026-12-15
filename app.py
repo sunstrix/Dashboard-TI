@@ -663,6 +663,17 @@ _garantir_session("busca_pos", "")
 _garantir_session("filtro_local_div", None)
 _garantir_session("filtro_saude_div", None)
 _garantir_session("filtro_divergencia_div", None)
+# Filtros - Computadores Boticário (Inventário GB)
+_garantir_session("filtro_local_gb", None)
+_garantir_session("filtro_tipo_gb", None)
+_garantir_session("filtro_status_gb", None)
+_garantir_session("busca_gb", "")
+# Filtros - Celulares Administrativos
+_garantir_session("filtro_local_cel", None)
+_garantir_session("filtro_politica_cel", None)
+_garantir_session("filtro_modelo_cel", None)
+_garantir_session("filtro_status_cel", None)
+_garantir_session("busca_cel", "")
 # Estação selecionada para ficha técnica
 _garantir_session("estacao_selecionada_id", None)
 
@@ -835,11 +846,13 @@ else:
 # ==============================================================================
 tab_labels = [
     f"{config.ABAS_DASHBOARD['visao_geral_estacoes']['icone']} {config.ABAS_DASHBOARD['visao_geral_estacoes']['titulo']}",
+    f"{config.ABAS_DASHBOARD['computadores_boticario']['icone']} {config.ABAS_DASHBOARD['computadores_boticario']['titulo']}",
     f"{config.ABAS_DASHBOARD['monitores']['icone']} {config.ABAS_DASHBOARD['monitores']['titulo']}",
     f"{config.ABAS_DASHBOARD['impressoras_pos']['icone']} {config.ABAS_DASHBOARD['impressoras_pos']['titulo']}",
-    f"{config.ABAS_DASHBOARD['divergencias_saude']['icone']} {config.ABAS_DASHBOARD['divergencias_saude']['titulo']}"
+    f"{config.ABAS_DASHBOARD['divergencias_saude']['icone']} {config.ABAS_DASHBOARD['divergencias_saude']['titulo']}",
+    f"{config.ABAS_DASHBOARD['celulares_admin']['icone']} {config.ABAS_DASHBOARD['celulares_admin']['titulo']}"
 ]
-tab_visao, tab_monitores, tab_impressoras_pos, tab_div_saude = st.tabs(tab_labels)
+tab_visao, tab_computadores_bot, tab_monitores, tab_impressoras_pos, tab_div_saude, tab_celulares = st.tabs(tab_labels)
 
 # ==============================================================================
 # ABA 1: VISÃO GERAL & ESTAÇÕES
@@ -1222,7 +1235,217 @@ def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
 
 
 # ==============================================================================
-# ABA 2: MONITORES
+# HELPER: Detecção de coluna de modelo no Inventário GB (evita colidir com Tipo_Equipamento)
+# ==============================================================================
+def _detectar_coluna_modelo_gb(df):
+    colunas_base = {
+        'local', 'codigo_bpcs', 'nome_dispositivo', 'tipo_equipamento',
+        'status_garantia', 'dias_restantes', 'data_garantia_str'
+    }
+    return next(
+        (
+            col for col in df.columns
+            if col.lower() not in colunas_base
+            and ('modelo' in col.lower() or 'equipamento' in col.lower())
+        ),
+        None
+    )
+
+
+# ==============================================================================
+# ABA 2: INVENTÁRIO GB (COMPUTADORES BOTICÁRIO)
+# ==============================================================================
+with tab_computadores_bot:
+    st.title(f"{config.ABAS_DASHBOARD['computadores_boticario']['icone']} {config.ABAS_DASHBOARD['computadores_boticario']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['computadores_boticario']['descricao']}*")
+    st.markdown("---")
+
+    if df_gb.empty:
+        st.warning("⚠️ Nenhum dado encontrado na planilha GB. Verifique o compartilhamento da planilha.")
+    else:
+        # Filtros dedicados do Inventário GB
+        if st.session_state.filtro_local_gb is None:
+            st.session_state.filtro_local_gb = sorted(df_gb['Local'].dropna().unique().tolist())
+        if st.session_state.filtro_tipo_gb is None:
+            st.session_state.filtro_tipo_gb = sorted(df_gb['Tipo_Equipamento'].dropna().unique().tolist())
+        if st.session_state.filtro_status_gb is None:
+            st.session_state.filtro_status_gb = sorted(df_gb['Status_Garantia'].dropna().unique().tolist())
+
+        col_f1, col_f2, col_f3 = st.columns([2, 1, 1])
+        with col_f1:
+            filtro_local_gb = st.multiselect(
+                "🏪 Local (GB)",
+                options=sorted(df_gb['Local'].dropna().unique().tolist()),
+                key="filtro_local_gb"
+            )
+        with col_f2:
+            filtro_tipo_gb = st.multiselect(
+                "📦 Tipo de Equipamento",
+                options=sorted(df_gb['Tipo_Equipamento'].dropna().unique().tolist()),
+                key="filtro_tipo_gb"
+            )
+        with col_f3:
+            filtro_status_gb = st.multiselect(
+                "🛡️ Status de Garantia",
+                options=sorted(df_gb['Status_Garantia'].dropna().unique().tolist()),
+                key="filtro_status_gb"
+            )
+
+        col_f4, col_f5 = st.columns([2, 1])
+        with col_f4:
+            busca_gb = st.text_input("🔎 Busca Rápida (GB)", key="busca_gb", placeholder="Nome, BPCS, Modelo, Serial/IMEI...")
+        with col_f5:
+            if st.button("🔄 Resetar Filtros (GB)", key="reset_gb", type="secondary"):
+                st.session_state.filtro_local_gb = None
+                st.session_state.filtro_tipo_gb = None
+                st.session_state.filtro_status_gb = None
+                st.session_state.busca_gb = ""
+                st.rerun()
+
+        # Aplicação dos Filtros
+        df_gb_filtrado = df_gb.copy()
+        if 'Local' in df_gb_filtrado.columns:
+            df_gb_filtrado = df_gb_filtrado[df_gb_filtrado['Local'].isin(filtro_local_gb)].copy()
+        if 'Tipo_Equipamento' in df_gb_filtrado.columns:
+            df_gb_filtrado = df_gb_filtrado[df_gb_filtrado['Tipo_Equipamento'].isin(filtro_tipo_gb)].copy()
+        if 'Status_Garantia' in df_gb_filtrado.columns:
+            df_gb_filtrado = df_gb_filtrado[df_gb_filtrado['Status_Garantia'].isin(filtro_status_gb)].copy()
+        
+        if busca_gb:
+            busca_escaped = re.escape(busca_gb)
+            mask_busca = pd.Series(False, index=df_gb_filtrado.index)
+            if 'Nome_Dispositivo' in df_gb_filtrado.columns:
+                mask_busca |= df_gb_filtrado['Nome_Dispositivo'].str.contains(busca_escaped, case=False, na=False)
+            if 'Codigo_BPCS' in df_gb_filtrado.columns:
+                mask_busca |= df_gb_filtrado['Codigo_BPCS'].str.contains(busca_escaped, case=False, na=False)
+            modelo_col = _detectar_coluna_modelo_gb(df_gb_filtrado)
+            if modelo_col:
+                mask_busca |= df_gb_filtrado[modelo_col].str.contains(busca_escaped, case=False, na=False)
+            serial_col = next((col for col in df_gb_filtrado.columns if 'serial' in col.lower() or 'imei' in col.lower()), None)
+            if serial_col:
+                mask_busca |= df_gb_filtrado[serial_col].str.contains(busca_escaped, case=False, na=False)
+            df_gb_filtrado = df_gb_filtrado[mask_busca]
+
+        # CORREÇÃO: mensagem quando filtros não retornam resultados
+        if df_gb_filtrado.empty:
+            st.info("ℹ️ Nenhum equipamento GB encontrado com os filtros aplicados. Tente ajustar os filtros.")
+        else:
+            # KPIs do Inventário GB
+            st.subheader("📊 Visão Geral do Inventário GB")
+            col1, col2, col3, col4, col5 = st.columns(5)
+            
+            total_gb = len(df_gb_filtrado)
+            total_celulares = len(df_gb_filtrado[df_gb_filtrado['Tipo_Equipamento'] == 'Celular'])
+            total_computadores = len(df_gb_filtrado[df_gb_filtrado['Tipo_Equipamento'] == 'Computador'])
+            garantia_proxima = len(df_gb_filtrado[df_gb_filtrado['Status_Garantia'] == '🟡 Próxima do Vencimento'])
+            garantia_vencida = len(df_gb_filtrado[df_gb_filtrado['Status_Garantia'] == '🔴 Vencida'])
+            
+            # MELHORIA: Metric cards com badges para garantias
+            with col1:
+                st.markdown(render_metric_card("Total Equipamentos GB", total_gb, icone=config.ICONES_KPI.get('computadores', '📊')), unsafe_allow_html=True)
+            with col2:
+                st.markdown(render_metric_card("Celulares (GB)", total_celulares, icone=config.ICONES_KPI.get('computadores', '📊')), unsafe_allow_html=True)
+            with col3:
+                st.markdown(render_metric_card("Computadores (GB)", total_computadores, icone=config.ICONES_KPI.get('computadores', '📊')), unsafe_allow_html=True)
+            with col4:
+                st.markdown(render_metric_card("Garantia Próxima", garantia_proxima, icone=config.ICONES_KPI.get('computadores', '📊'), badge_valor=garantia_proxima, badge_label="🟡", valor_classe="warning"), unsafe_allow_html=True)
+            with col5:
+                st.markdown(render_metric_card("Garantia Vencida", garantia_vencida, icone=config.ICONES_KPI.get('computadores', '📊'), badge_valor=garantia_vencida, badge_label="🔴", valor_classe="critical"), unsafe_allow_html=True)
+            
+            st.markdown("---")
+            
+            # Gráficos do Inventário GB
+            st.subheader("📈 Distribuição de Equipamentos GB")
+            col_g1, col_g2, col_g3 = st.columns(3)
+            
+            with col_g1:
+                if not df_gb_filtrado.empty:
+                    fig_local_gb = px.bar(
+                        df_gb_filtrado, x='Local', title='Equipamentos por Local',
+                        color_discrete_sequence=[config.CORES['primaria']]
+                    )
+                    fig_local_gb = apply_dashboard_theme(fig_local_gb)
+                    st.plotly_chart(fig_local_gb, use_container_width=True)
+            
+            with col_g2:
+                if not df_gb_filtrado.empty:
+                    fig_tipo_gb = px.pie(
+                        df_gb_filtrado, names='Tipo_Equipamento', title='Distribuição por Tipo',
+                        hole=0.4, color_discrete_sequence=[config.CORES['primaria'], config.CORES['amarelo_atencao'], config.CORES['verde_ativo']]
+                    )
+                    fig_tipo_gb = apply_dashboard_theme(fig_tipo_gb)
+                    fig_tipo_gb.update_traces(textposition='inside', textinfo='percent+label')
+                    st.plotly_chart(fig_tipo_gb, use_container_width=True)
+            
+            with col_g3:
+                if not df_gb_filtrado.empty:
+                    modelo_col = _detectar_coluna_modelo_gb(df_gb_filtrado)
+                    if modelo_col:
+                        top_modelos = df_gb_filtrado[modelo_col].value_counts().head(10).reset_index()
+                        top_modelos.columns = ['Modelo', 'Quantidade']
+                        fig_modelos = px.bar(
+                            top_modelos, x='Quantidade', y='Modelo', orientation='h',
+                            title='Top 10 Modelos', color_discrete_sequence=[config.CORES['verde_ativo']]
+                        )
+                        fig_modelos = apply_dashboard_theme(fig_modelos)
+                        st.plotly_chart(fig_modelos, use_container_width=True)
+            
+            st.markdown("---")
+            
+            # Tabela Detalhada do Inventário GB
+            st.subheader("📋 Inventário Detalhado GB")
+            
+            # Seleciona colunas para exibição - INCLUINDO Nome_Dispositivo
+            colunas_gb = ['Local', 'Codigo_BPCS', 'Nome_Dispositivo', 'Tipo_Equipamento', 'Status_Garantia', 'Dias_Restantes', 'Data_Garantia_Str']
+            
+            # Insere coluna de modelo se existir
+            modelo_col = _detectar_coluna_modelo_gb(df_gb_filtrado)
+            if modelo_col:
+                colunas_gb.insert(3, modelo_col)
+            
+            # Adiciona coluna de serial/IMEI se existir
+            serial_col = next((col for col in df_gb_filtrado.columns if 'serial' in col.lower() or 'imei' in col.lower()), None)
+            if serial_col:
+                colunas_gb.insert(4, serial_col)
+            
+            df_gb_display = df_gb_filtrado[colunas_gb].copy()
+            
+            # Renomeia colunas para exibição
+            rename_map = {
+                'Codigo_BPCS': 'Código BPCS',
+                'Nome_Dispositivo': 'Nome do Dispositivo',
+                'Tipo_Equipamento': 'Tipo',
+                'Status_Garantia': 'Status Garantia',
+                'Dias_Restantes': 'Dias Restantes',
+                'Data_Garantia_Str': 'Término Garantia'
+            }
+            if modelo_col:
+                rename_map[modelo_col] = 'Modelo'
+            if serial_col:
+                rename_map[serial_col] = 'Serial/IMEI'
+            
+            df_gb_display.rename(columns=rename_map, inplace=True)
+            
+            st.dataframe(
+                df_gb_display,
+                column_config={
+                    "Status Garantia": st.column_config.TextColumn("Status", width="small"),
+                    "Dias Restantes": st.column_config.NumberColumn("Dias", format="%d"),
+                    "Código BPCS": st.column_config.TextColumn("BPCS", width="small"),
+                    "Nome do Dispositivo": st.column_config.TextColumn("Nome Dispositivo", width="medium")
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+            
+            # Botões de Exportação GB
+            st.markdown("---")
+            st.subheader("📥 Exportar Dados GB Filtrados")
+            criar_botoes_exportacao(df_gb_display, "inventario_gb", "Inventario_GB", "gb")
+
+
+# ==============================================================================
+# ABA 3: MONITORES
 # ==============================================================================
 with tab_monitores:
     st.title(f"{config.ABAS_DASHBOARD['monitores']['icone']} {config.ABAS_DASHBOARD['monitores']['titulo']}")
@@ -1714,3 +1937,193 @@ with tab_div_saude:
         with col_exp2:
             if not df_offline.empty:
                 criar_botoes_exportacao(df_off_display, "estacoes_offline", "Offline", "offline")
+
+
+# ==============================================================================
+# ABA 6: CELULARES ADMINISTRATIVOS
+# ==============================================================================
+with tab_celulares:
+    st.title(f"{config.ABAS_DASHBOARD['celulares_admin']['icone']} {config.ABAS_DASHBOARD['celulares_admin']['titulo']}")
+    st.markdown(f"*{config.ABAS_DASHBOARD['celulares_admin']['descricao']}*")
+    st.markdown("---")
+
+    if df_celulares.empty:
+        st.warning("⚠️ Nenhum dado encontrado na planilha Celulares Administrativos. Verifique o compartilhamento da planilha.")
+    else:
+        # Filtros dedicados de Celulares
+        if st.session_state.filtro_local_cel is None:
+            st.session_state.filtro_local_cel = sorted(df_celulares['Local'].dropna().unique().tolist())
+        if st.session_state.filtro_politica_cel is None:
+            st.session_state.filtro_politica_cel = sorted(df_celulares['Politica'].dropna().unique().tolist())
+        if st.session_state.filtro_modelo_cel is None:
+            st.session_state.filtro_modelo_cel = sorted(df_celulares['Modelo'].dropna().unique().tolist())
+        if st.session_state.filtro_status_cel is None:
+            st.session_state.filtro_status_cel = sorted(df_celulares['Status_Comunicacao'].dropna().unique().tolist())
+
+        col_f1, col_f2 = st.columns([2, 1])
+        with col_f1:
+            filtro_local_cel = st.multiselect(
+                "🏪 Local",
+                options=sorted(df_celulares['Local'].dropna().unique().tolist()),
+                key="filtro_local_cel"
+            )
+            filtro_politica_cel = st.multiselect(
+                "📋 Política",
+                options=sorted(df_celulares['Politica'].dropna().unique().tolist()),
+                key="filtro_politica_cel"
+            )
+            filtro_modelo_cel = st.multiselect(
+                "📱 Modelo",
+                options=sorted(df_celulares['Modelo'].dropna().unique().tolist()),
+                key="filtro_modelo_cel"
+            )
+            filtro_status_cel = st.multiselect(
+                "📡 Status de Comunicação",
+                options=sorted(df_celulares['Status_Comunicacao'].dropna().unique().tolist()),
+                key="filtro_status_cel"
+            )
+        with col_f2:
+            busca_cel = st.text_input("🔎 Buscar (Nome, Responsável, IMEI, Serial)", key="busca_cel")
+            if st.button("🔄 Resetar Filtros (Celulares)", key="reset_cel", type="secondary"):
+                st.session_state.filtro_local_cel = None
+                st.session_state.filtro_politica_cel = None
+                st.session_state.filtro_modelo_cel = None
+                st.session_state.filtro_status_cel = None
+                st.session_state.busca_cel = ""
+                st.rerun()
+
+        # Aplicação dos Filtros
+        df_cel_filtrado = df_celulares.copy()
+        if 'Local' in df_cel_filtrado.columns:
+            df_cel_filtrado = df_cel_filtrado[df_cel_filtrado['Local'].isin(filtro_local_cel)].copy()
+        if 'Politica' in df_cel_filtrado.columns:
+            df_cel_filtrado = df_cel_filtrado[df_cel_filtrado['Politica'].isin(filtro_politica_cel)].copy()
+        if 'Modelo' in df_cel_filtrado.columns:
+            df_cel_filtrado = df_cel_filtrado[df_cel_filtrado['Modelo'].isin(filtro_modelo_cel)].copy()
+        if 'Status_Comunicacao' in df_cel_filtrado.columns:
+            df_cel_filtrado = df_cel_filtrado[df_cel_filtrado['Status_Comunicacao'].isin(filtro_status_cel)].copy()
+        
+        if busca_cel:
+            busca_escaped = re.escape(busca_cel)
+            mask_cel = (
+                df_cel_filtrado['Nome_Dispositivo'].str.contains(busca_escaped, case=False, na=False) |
+                df_cel_filtrado['Responsavel'].str.contains(busca_escaped, case=False, na=False) |
+                df_cel_filtrado['IMEI'].str.contains(busca_escaped, case=False, na=False) |
+                df_cel_filtrado['Serial'].str.contains(busca_escaped, case=False, na=False)
+            )
+            df_cel_filtrado = df_cel_filtrado[mask_cel]
+
+        # CORREÇÃO: mensagem quando filtros não retornam resultados
+        if df_cel_filtrado.empty:
+            st.info("ℹ️ Nenhum celular encontrado com os filtros aplicados. Tente ajustar os filtros.")
+        else:
+            # KPIs de Celulares
+            st.subheader("📊 Visão Geral dos Celulares")
+            col1, col2, col3, col4, col5 = st.columns(5)
+            
+            total_cel = len(df_cel_filtrado)
+            cel_ok = len(df_cel_filtrado[df_cel_filtrado['Status_Comunicacao'] == '🟢 OK'])
+            cel_desat = len(df_cel_filtrado[df_cel_filtrado['Status_Comunicacao'] == '🔴 Desatualizado'])
+            
+            # MELHORIA: Metric cards com badges
+            with col1:
+                st.markdown(render_metric_card("Total de Celulares", total_cel, icone=config.ICONES_KPI.get('computadores', '📊')), unsafe_allow_html=True)
+            with col2:
+                st.markdown(render_metric_card("🟢 Atualizados", cel_ok, icone=config.ICONES_KPI.get('computadores', '📊'), valor_classe="ok"), unsafe_allow_html=True)
+            with col3:
+                st.markdown(render_metric_card("🔴 Desatualizados", cel_desat, icone=config.ICONES_KPI.get('computadores', '📊'), badge_valor=cel_desat, badge_label="🔴", valor_classe="critical"), unsafe_allow_html=True)
+            with col4:
+                st.markdown(render_metric_card("Locais com Celulares", df_cel_filtrado['Local'].nunique(), icone=config.ICONES_KPI.get('locais', '📊')), unsafe_allow_html=True)
+            with col5:
+                st.markdown(render_metric_card("Modelos Diferentes", df_cel_filtrado['Modelo'].nunique(), icone=config.ICONES_KPI.get('modelos', '📊')), unsafe_allow_html=True)
+            
+            st.markdown("---")
+            
+            # Gráficos de Celulares
+            st.subheader("📈 Distribuição")
+            col_g1, col_g2, col_g3 = st.columns(3)
+            
+            with col_g1:
+                if not df_cel_filtrado.empty:
+                    fig_cel_local = px.bar(
+                        df_cel_filtrado, 
+                        x='Local', 
+                        title='Celulares por Local', 
+                        color_discrete_sequence=[config.CORES['primaria']]
+                    )
+                    fig_cel_local = apply_dashboard_theme(fig_cel_local)
+                    st.plotly_chart(fig_cel_local, use_container_width=True)
+            
+            with col_g2:
+                if not df_cel_filtrado.empty:
+                    fig_cel_pol = px.pie(
+                        df_cel_filtrado, 
+                        names='Politica', 
+                        title='Distribuição por Política', 
+                        hole=0.4, 
+                        color_discrete_sequence=[config.CORES['primaria'], config.CORES['amarelo_atencao'], config.CORES['verde_ativo']]
+                    )
+                    fig_cel_pol = apply_dashboard_theme(fig_cel_pol)
+                    fig_cel_pol.update_traces(textposition='inside', textinfo='percent+label')
+                    st.plotly_chart(fig_cel_pol, use_container_width=True)
+            
+            with col_g3:
+                if not df_cel_filtrado.empty:
+                    top_modelos_cel = df_cel_filtrado['Modelo'].value_counts().head(10).reset_index()
+                    top_modelos_cel.columns = ['Modelo', 'Quantidade']
+                    fig_cel_modelo = px.bar(
+                        top_modelos_cel, 
+                        x='Quantidade', 
+                        y='Modelo', 
+                        orientation='h', 
+                        title='Top 10 Modelos de Celulares', 
+                        color_discrete_sequence=[config.CORES['verde_ativo']]
+                    )
+                    fig_cel_modelo = apply_dashboard_theme(fig_cel_modelo)
+                    st.plotly_chart(fig_cel_modelo, use_container_width=True)
+            
+            st.markdown("---")
+            
+            # Tabela de Celulares
+            st.subheader("📱 Inventário de Celulares")
+            
+            # Colunas seguras (filtrando apenas as que existem em df_cel_filtrado)
+            colunas_cel_exibir = [
+                'Status_Comunicacao', 'Local', 'Responsavel', 'Nome_Dispositivo', 
+                'Modelo', 'IMEI', 'Serial', 'Politica', 'Versao_SO', 
+                'Dias_Sem_Comunicacao', 'Data_Ultimo_Envio_Str', 'IP_Local'
+            ]
+            colunas_cel_exibir = [c for c in colunas_cel_exibir if c in df_cel_filtrado.columns]
+            df_cel_display = df_cel_filtrado[colunas_cel_exibir].copy()
+            
+            rename_map = {
+                'Status_Comunicacao': 'Status',
+                'Responsavel': 'Responsável',
+                'Nome_Dispositivo': 'Nome do Dispositivo',
+                'Serial': 'Nº de Série',
+                'Politica': 'Política',
+                'Versao_SO': 'Versão SO',
+                'Dias_Sem_Comunicacao': 'Dias sem Comunicação',
+                'Data_Ultimo_Envio_Str': 'Último Envio',
+                'IP_Local': 'IP Local'
+            }
+            df_cel_display.rename(columns=rename_map, inplace=True)
+            
+            st.dataframe(
+                df_cel_display,
+                column_config={
+                    "Status": st.column_config.TextColumn("Status", width="small"),
+                    "Nº de Série": st.column_config.TextColumn("Nº de Série", width="medium"),
+                    "IMEI": st.column_config.TextColumn("IMEI", width="medium"),
+                    "Responsável": st.column_config.TextColumn("Responsável", width="small"),
+                    "IP Local": st.column_config.TextColumn("IP Local", width="medium"),
+                    "Dias sem Comunicação": st.column_config.NumberColumn("Dias", format="%d")
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+            
+            # Exportação de Celulares
+            st.markdown("---")
+            st.subheader("📥 Exportar Celulares")
+            criar_botoes_exportacao(df_cel_display, "celulares", "Celulares", "cel")

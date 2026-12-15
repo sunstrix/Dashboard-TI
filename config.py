@@ -92,6 +92,11 @@ ABAS_DASHBOARD = {
         "titulo": "Visão Geral & Estações",
         "descricao": "KPIs consolidados, tabela de estações e ficha técnica detalhada"
     },
+    "computadores_boticario": {
+        "icone": "💻",
+        "titulo": "Inventário GB (Computadores Boticário)",
+        "descricao": "Inventário de equipamentos GB com controle de garantia, tipos e modelos"
+    },
     "monitores": {
         "icone": "🖥️",
         "titulo": "Monitores",
@@ -106,6 +111,11 @@ ABAS_DASHBOARD = {
         "icone": "🚨",
         "titulo": "Divergências & Saúde",
         "descricao": "Alerta Local × Hostname, Semáforo de Saúde e máquinas offline"
+    },
+    "celulares_admin": {
+        "icone": "📱",
+        "titulo": "Celulares Administrativos",
+        "descricao": "Inventário de celulares corporativos com status de comunicação e políticas"
     }
 }
 
@@ -129,6 +139,10 @@ ICONES_KPI = {
     "teamviewer": "💻",
     "modelos": "📦",
     "locais": "📍",
+    "computadores": "💻",
+    "ram_baixa": "⚠️",
+    "processadores": "🔧",
+    "snapshot_antigo": "📅",
     "default": "📊"
 }
 

@@ -3,7 +3,7 @@
 > Painel de controle interativo para o **inventário de hardware, periféricos, suporte remoto e saúde do parque** de toda a rede da **CP Fani**.
 > O dashboard lê os snapshots gerados pelo script de coleta (**Setup_CPFANI v6.5.0+**), consolida tudo em um inventário unificado e entrega visualizações em tempo real para decisões rápidas de upgrade, suporte remoto e manutenção preventiva.
 
-![Versão](https://img.shields.io/badge/versão-3.1.0-2563EB) ![Status](https://img.shields.io/badge/status-produção-10B981) ![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
+![Versão](https://img.shields.io/badge/versão-3.2.0-2563EB) ![Status](https://img.shields.io/badge/status-produção-10B981) ![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
 
 ---
 
@@ -44,6 +44,15 @@
   - Impressoras classificadas (Física vs Virtual)
   - Dispositivos POS/PDV detectados
   - Adaptadores de rede (placeholder para futura expansão)
+
+### 💻 Computadores Boticário (ABA RESTAURADA — Inventário Clássico)
+- ✅ **KPIs clássicos**: Total de Computadores, RAM < 8GB (Alerta), Processadores AMD/Intel, Snapshot + Antigo
+- ✅ **Filtros dedicados**: Unidade/Loja, Usuário, Sistema Operacional, Processador (busca parcial), Busca Global (Hostname, Serial, RustDesk, AnyDesk, TeamViewer)
+- ✅ **Gráficos interativos (Plotly)**: Barras por Unidade, Top 10 Processadores (horizontal), Pizza Distribuição Windows
+- ✅ **Tabela completa estilo legado**: Status (🟢 OK / 🔴 Desatualizado), Local, Usuário, Hostname, Modelo, Processador, Memória RAM, Status RAM (✅ OK / ⚠️ Baixa / 🔴 Erro Parsing), Windows, Hardware ID, RustDesk, AnyDesk, TeamViewer, Último Snapshot
+- ✅ **Exportação CSV/Excel** com dados filtrados
+- ✅ **Alinhamento visual Enterprise Dark** (cards `#161920`, bordas `#252A34`, destaque `#2563EB`)
+- ✅ **Restaurado do histórico Git** (versão pré-rebranding commit 5ddc103) preservando identidade e usabilidade originais
 
 ### 🖥️ Monitores (ABA DEDICADA)
 - ✅ Inventário completo com **ID_Unico** como identificador primário (ex: `SEM-SN-D09466ACE2D1-M1`)
@@ -372,6 +381,16 @@ Tema **corporativo moderno, sóbrio e rápido** (alinhado ao **Setup_CPFANI**):
 
 ## 🧭 Changelog
 
+### v3.2.0 — Dezembro 2026 *(Restauração da Aba Computadores Boticário)*
+- 💻 **Aba "Computadores Boticário" restaurada**: Inventário clássico de computadores com KPIs, filtros, gráficos e tabela completa — recuperada do histórico Git (versão pré-rebranding commit 5ddc103)
+- 📊 **KPIs clássicos**: Total de Computadores, RAM < 8GB (Alerta), Processadores AMD/Intel, Snapshot + Antigo — com badges coloridos
+- 🔍 **Filtros dedicados**: Unidade/Loja, Usuário, Sistema Operacional, Processador (busca parcial), Busca Global (Hostname, Serial, RustDesk, AnyDesk, TeamViewer)
+- 📈 **Gráficos Plotly clássicos**: Barras por Unidade, Top 10 Processadores (horizontal), Pizza Distribuição Windows — adaptados ao tema Enterprise Dark
+- 📋 **Tabela completa estilo legado**: Status (🟢 OK / 🔴 Desatualizado), Local, Usuário, Hostname, Modelo, Processador, Memória RAM, Status RAM (✅ OK / ⚠️ Baixa / 🔴 Erro Parsing), Windows, Hardware ID, RustDesk, AnyDesk, TeamViewer, Último Snapshot
+- 📥 **Exportação CSV/Excel** com dados filtrados
+- 🎨 **Alinhamento visual Enterprise Dark**: Cards `#161920`, bordas `#252A34`, destaque `#2563EB`, tipografia Segoe UI
+- ♻️ **100% compatível com melhorias atuais**: Priorização RustDesk/AnyDesk, Semáforo de Saúde, Filtro de telas internas de notebooks, ID_Unico, Impressoras Físicas/Virtuais, POS
+
 ### v3.1.0 — Dezembro 2026 *(Filtro Automático de Telas Internas de Notebooks)*
 - 📱 **Detecção automática de notebooks**: Identificação via `Modelo_Sistema` contra lista configurável de 50+ famílias corporativas (Dell, Lenovo, HP, Samsung, Acer, ASUS, Vaio, Dynabook, Apple, etc.)
 - 🖥️ **Exclusão de telas embutidas**: Monitores com modelo genérico (`Desconhecido`, `Generic PNP Monitor`, `Internal`, `LCD`, etc.) + serial inválido/ausente (`0`, `N/A`, `SEM-SN-*`) são marcados como `is_monitor_interno_notebook=True` e excluídos dos KPIs e listagens por padrão
@@ -470,7 +489,7 @@ Projeto proprietário e confidencial. Todos os direitos reservados à **CP Fani*
 
 - **Desenvolvedor:** Alex Paulo
 - **Projeto:** Dashboard de Inventário de TI — CP Fani
-- **Versão:** 3.1.0
+- **Versão:** 3.2.0
 - **Compatibilidade:** Snapshots Setup_CPFANI v6.5.0+
 - **Última Atualização:** Dezembro 2026
 

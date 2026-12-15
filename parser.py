@@ -298,12 +298,54 @@ def processar_todos_snapshots(lista_snapshots_brutos):
 # ==============================================================================
 # PARSER DE PERIFÉRICOS — REQ 3: ID_Unico, IMPRESSORAS FÍSICAS/VIRTUAIS, POS
 # ==============================================================================
-def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
+def _eh_notebook(modelo_sistema):
+    """Verifica se o modelo do sistema corresponde a um notebook/laptop."""
+    if not modelo_sistema or not isinstance(modelo_sistema, str):
+        return False
+    modelo_lower = modelo_sistema.lower().strip()
+    for kw in config.NOTEBOOK_MODEL_KEYWORDS:
+        if kw in modelo_lower:
+            return True
+    return False
+
+
+def _eh_tela_interna_notebook(modelo_monitor, serial_monitor, id_unico_monitor, is_notebook):
+    """Verifica se o monitor é uma tela interna embutida de notebook."""
+    if not is_notebook:
+        return False
+    
+    # Normaliza modelo do monitor
+    modelo_norm = (modelo_monitor or "").lower().strip()
+    if modelo_norm not in config.INTERNAL_DISPLAY_MODELS:
+        return False
+    
+    # Verifica serial/ID_Unico inválido/ausente
+    serial_check = (serial_monitor or "").strip().lower()
+    id_unico_check = (id_unico_monitor or "").strip().lower()
+    
+    # Serial inválido: vazio, "0", "n/a", ou iniciando com "sem-sn-"
+    serial_invalido = (
+        serial_check in config.SERIAIS_INVALIDOS or
+        any(serial_check.startswith(p) for p in config.INTERNAL_DISPLAY_SERIAL_PREFIXES)
+    )
+    id_unico_invalido = (
+        id_unico_check in config.SERIAIS_INVALIDOS or
+        any(id_unico_check.startswith(p) for p in config.INTERNAL_DISPLAY_SERIAL_PREFIXES)
+    )
+    
+    # Considera tela interna se AMBOS serial E id_unico forem inválidos/ausentes
+    return serial_invalido and id_unico_invalido
+
+
+def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot, modelo_sistema=""):
     """
     REQ 3: Prioriza ID_Unico sobre Numero_de_Serie para evitar falsos duplicados.
     Extrai também o campo ID_Unico (ex: SEM-SN-D09466ACE2D1-M1).
+    REQ 5: Detecta notebooks e marca telas internas embutidas.
     """
     monitores = []
+
+    is_notebook = _eh_notebook(modelo_sistema)
 
     match_monitores = re.search(
         r'PERIF[ÉE]RICOS\s*[-—]\s*MONITORES\s*\n\s*={5,}\s*\n(.*?)(?=\n\s*={5,}\s*\n|\Z)',
@@ -346,6 +388,7 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
         identificador_normalizado = identificador.strip().lower() if isinstance(identificador, str) else ""
 
         if modelo and identificador_normalizado not in SERIAIS_INVALIDOS:
+            is_monitor_interno = _eh_tela_interna_notebook(modelo, serial, id_unico, is_notebook)
             monitores.append({
                 "Local": local,
                 "Usuario": usuario,
@@ -353,7 +396,9 @@ def parsear_monitores_do_snapshot(conteudo, local, usuario, data_snapshot):
                 "Serial_Monitor": serial,           # Mantido para referência
                 "ID_Unico_Monitor": id_unico,       # REQ 3: Novo campo prioritário
                 "Identificador_Unico": identificador, # Campo unificado para deduplicação
-                "Data_Snapshot": data_snapshot
+                "Data_Snapshot": data_snapshot,
+                "is_notebook": is_notebook,         # REQ 5: Estação é notebook
+                "is_monitor_interno_notebook": is_monitor_interno  # REQ 5: Monitor é tela interna
             })
 
     return monitores
@@ -462,7 +507,8 @@ def processar_perifericos(lista_snapshots_brutos):
             usuario = dados_basicos["Usuario"]
             data_snapshot = dados_basicos["Data_Snapshot"]
 
-            monitores = parsear_monitores_do_snapshot(snap["conteudo"], local, usuario, data_snapshot)
+            modelo_sistema = dados_basicos.get("Modelo_Sistema", "")
+            monitores = parsear_monitores_do_snapshot(snap["conteudo"], local, usuario, data_snapshot, modelo_sistema)
             todos_monitores.extend(monitores)
 
             impressoras, dispositivos_pos = parsear_impressoras_do_snapshot(snap["conteudo"], local, data_snapshot)

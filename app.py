@@ -856,8 +856,12 @@ with tab_visao:
         atencao_offline = len(df_base[df_base['saude_parque'].isin(['Atencao', 'Offline'])])
         divergencias = len(df_base[df_base['divergencia_local'] == True])
         
-        # Monitores únicos (baseado em Identificador_Unico)
-        monitores_unicos = df_monitores['Identificador_Unico'].nunique() if not df_monitores.empty and 'Identificador_Unico' in df_monitores.columns else 0
+        # Monitores únicos (baseado em Identificador_Unico) — exclui telas internas de notebooks por padrão
+        if not df_monitores.empty and 'Identificador_Unico' in df_monitores.columns:
+            df_monitores_externos = df_monitores[~df_monitores.get('is_monitor_interno_notebook', False)] if 'is_monitor_interno_notebook' in df_monitores.columns else df_monitores
+            monitores_unicos = df_monitores_externos['Identificador_Unico'].nunique()
+        else:
+            monitores_unicos = 0
         
         # Impressoras físicas apenas
         impressoras_fisicas = len(df_impressoras[df_impressoras['Tipo_Impressora'] == 'Fisica']) if not df_impressoras.empty and 'Tipo_Impressora' in df_impressoras.columns else 0
@@ -1107,16 +1111,32 @@ def render_ficha_tecnica(estacao, df_monitores, df_impressoras, df_pos):
         <div class="detail-section">
             <h4>🖥️ Monitores Conectados</h4>
         """, unsafe_allow_html=True)
+        
+        # Verifica se é notebook e se todos os monitores são telas internas
+        is_notebook_est = any(mon.get('is_notebook', False) for _, mon in monitores_est.iterrows())
+        monitores_externos = [mon for _, mon in monitores_est.iterrows() if not mon.get('is_monitor_interno_notebook', False)]
+        monitores_internos = [mon for _, mon in monitores_est.iterrows() if mon.get('is_monitor_interno_notebook', False)]
+        
+        # Nota discreta se notebook só tem tela interna
+        if is_notebook_est and len(monitores_externos) == 0 and len(monitores_internos) > 0:
+            st.markdown("""
+            <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--amarelo-fundo); border: 1px solid var(--amarelo-atencao); border-radius: var(--radius); color: var(--amarelo-atencao); font-size: 0.85rem;">
+                ℹ️ <strong>Tela embutida de notebook ignorada do inventário de monitores</strong> — Este notebook possui apenas a tela interna detectada (modelo genérico + serial inválido). Monitores externos conectados seriam exibidos normalmente.
+            </div>
+            """, unsafe_allow_html=True)
+        
         for _, mon in monitores_est.iterrows():
             id_unico = mon.get('ID_Unico_Monitor', '')
             serial = mon.get('Serial_Monitor', '')
             identificador = mon.get('Identificador_Unico', '')
             modelo = mon.get('Modelo_Monitor', '—')
+            is_interno = mon.get('is_monitor_interno_notebook', False)
+            badge_interno = ' <span class="badge badge-atencao" style="font-size: 0.7rem; margin-left: 0.5rem;">📱 Interna</span>' if is_interno else ''
             st.markdown(f"""
             <div class="detail-row">
                 <div class="detail-field" style="flex: 2;">
                     <div class="detail-field-label">Modelo</div>
-                    <div class="detail-field-value">{modelo}</div>
+                    <div class="detail-field-value">{modelo}{badge_interno}</div>
                 </div>
                 <div class="detail-field">
                     <div class="detail-field-label">ID Único (Prioritário)</div>
@@ -1212,11 +1232,14 @@ with tab_monitores:
     if df_monitores.empty:
         st.info("ℹ️ Nenhum monitor encontrado nos snapshots. Aguarde a próxima atualização dos scripts de coleta.")
     else:
+        # Toggle para incluir/excluir telas internas de notebooks (padrão: excluir)
+        _garantir_session("incluir_telas_internas_notebook", False)
+        
         # Filtros locais para monitores
         if st.session_state.filtro_local_mon is None:
             st.session_state.filtro_local_mon = sorted(df_monitores['Local'].dropna().unique().tolist())
         
-        col_f1, col_f2 = st.columns([2, 1])
+        col_f1, col_f2, col_f3 = st.columns([2, 1, 1])
         with col_f1:
             filtro_local_mon = st.multiselect(
                 "🏪 Local",
@@ -1225,13 +1248,26 @@ with tab_monitores:
             )
         with col_f2:
             busca_mon = st.text_input("🔎 Buscar (Modelo, Serial, ID_Unico, Usuário)", key="busca_mon")
+        with col_f3:
+            incluir_internas = st.checkbox(
+                "📱 Incluir telas internas de notebooks",
+                value=st.session_state.incluir_telas_internas_notebook,
+                key="incluir_telas_internas_notebook",
+                help="Quando desmarcado (padrão), telas embutidas de notebooks (modelo genérico + serial inválido) são ocultadas do inventário. Monitores externos em notebooks continuam visíveis."
+            )
             if st.button("🔄 Resetar", key="reset_mon", type="secondary"):
                 st.session_state.filtro_local_mon = None
                 st.session_state.busca_mon = ""
+                st.session_state.incluir_telas_internas_notebook = False
                 st.rerun()
 
         # Filtros seguros com verificação de colunas
         df_mon_filtrado = df_monitores.copy()
+        
+        # Filtro padrão: exclui telas internas de notebooks (a menos que toggle esteja ativo)
+        if not incluir_internas and 'is_monitor_interno_notebook' in df_mon_filtrado.columns:
+            df_mon_filtrado = df_mon_filtrado[~df_mon_filtrado['is_monitor_interno_notebook']].copy()
+        
         if 'Local' in df_mon_filtrado.columns:
             df_mon_filtrado = df_mon_filtrado[df_mon_filtrado['Local'].isin(filtro_local_mon)].copy()
         if busca_mon:

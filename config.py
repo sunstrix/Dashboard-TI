@@ -260,6 +260,37 @@ EXCLUSOES_DRIVE = {
 }
 
 # ==============================================================================
+# DETECÇÃO DE NOTEBOOKS E TELAS INTERNAS — REQ 5: FILTRO AUTOMÁTICO
+# ==============================================================================
+# Palavras-chave (case-insensitive) para identificar modelos de notebook/laptop
+# Cobertura: principais famílias corporativas e comerciais (Dell, Lenovo, HP, Samsung, Acer, ASUS, Vaio, Dynabook, Apple, etc.)
+NOTEBOOK_MODEL_KEYWORDS = [
+    "inspiron", "latitude", "vostro", "xps", "precision",
+    "thinkpad", "ideapad", "thinkbook", "yoga", "legion",
+    "elitebook", "probook", "pavilion", "envy", "zbook", "compaq",
+    "galaxy book", "book",
+    "np550", "np350",
+    "aspire", "nitro", "travelmate", "swift",
+    "vivobook", "zenbook", "tuf", "rog",
+    "vaio", "satellite", "dynabook",
+    "macbook",
+    "notebook", "laptop"
+]
+
+# Modelos genéricos de tela embutida (normalizados para lowercase)
+# Estes modelos indicam tela interna de notebook quando combinados com serial inválido/ausente
+INTERNAL_DISPLAY_MODELS = {
+    "", "desconhecido", "unknown", "generic pnp monitor",
+    "monitor generico pnp", "monitor genérico pnp",
+    "default monitor", "monitor padrao", "monitor padrão",
+    "internal", "built-in", "lcd"
+}
+
+# Serials inválidos/ausentes que indicam tela interna de notebook
+# Inclui: vazio, "0", "N/A", e prefixo "SEM-SN-" gerado pelo script de coleta
+INTERNAL_DISPLAY_SERIAL_PREFIXES = ("sem-sn-",)
+
+# ==============================================================================
 # IMPRESSORAS VIRTUAIS DO WINDOWS — REQ 3: CLASSIFICAÇÃO AUTOMÁTICA
 # ==============================================================================
 # Nomes (parciais, case-insensitive) que identificam impressoras virtuais

@@ -3,7 +3,7 @@
 > Painel de controle interativo para o **inventário de hardware, periféricos, suporte remoto e saúde do parque** de toda a rede da **CP Fani**.
 > O dashboard lê os snapshots gerados pelo script de coleta (**Setup_CPFANI v6.5.0+**), consolida tudo em um inventário unificado e entrega visualizações em tempo real para decisões rápidas de upgrade, suporte remoto e manutenção preventiva.
 
-![Versão](https://img.shields.io/badge/versão-3.0.0-2563EB) ![Status](https://img.shields.io/badge/status-produção-10B981) ![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
+![Versão](https://img.shields.io/badge/versão-3.1.0-2563EB) ![Status](https://img.shields.io/badge/status-produção-10B981) ![Streamlit](https://img.shields.io/badge/Streamlit-1.35+-FF4B4B?logo=streamlit&logoColor=white) ![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![pandas](https://img.shields.io/badge/pandas-2.2+-150458?logo=pandas&logoColor=white) ![Plotly](https://img.shields.io/badge/Plotly-5.22+-0F5B99?logo=plotly&logoColor=white) ![Google Drive](https://img.shields.io/badge/Google%20Drive-API%20v3-4285F4?logo=googledrive&logoColor=white)
 
 ---
 
@@ -50,6 +50,9 @@
 - ✅ Fallback para Nº de Série legado quando ID_Unico não disponível
 - ✅ Deduplicação inteligente pelo Identificador Unificado
 - ✅ Filtros por Local e busca global (Modelo, Serial, ID_Unico, Usuário)
+- ✅ **Filtro automático de telas internas de notebooks**: Detecção inteligente de estações notebook (Dell Inspiron/Latitude/XPS/Precision, Lenovo ThinkPad/IdeaPad/ThinkBook/Yoga/Legion, HP EliteBook/ProBook/Pavilion/Envy/ZBook, Samsung Galaxy Book, Acer Aspire/Nitro/TravelMate/Swift, ASUS Vivobook/Zenbook/TUF/ROG, Vaio, Dynabook, MacBook, etc.) e exclusão automática de suas telas embutidas (modelo genérico "Desconhecido"/"Generic PNP Monitor" + serial inválido/ausente `0`/`N/A`/`SEM-SN-*`) dos KPIs e listagens. Monitores externos conectados a notebooks continuam contabilizados normalmente.
+- ✅ **Toggle opcional** na aba Monitores (`📱 Incluir telas internas de notebooks`) para visualização eventual sem poluir o inventário padrão.
+- ✅ **Ficha Técnica da Estação**: Nota discreta em notebooks com apenas tela interna (`"Tela embutida de notebook ignorada do inventário de monitores"`), exibindo normalmente qualquer monitor externo conectado.
 
 ### 🖨️ Impressoras & POS (ABA DEDICADA)
 - ✅ **Classificação automática**: Impressoras Físicas (USB, Rede/IP, Térmica/ESC-POS) vs Virtuais (Microsoft Print to PDF, XPS, OneNote, Fax, etc.)
@@ -369,6 +372,14 @@ Tema **corporativo moderno, sóbrio e rápido** (alinhado ao **Setup_CPFANI**):
 
 ## 🧭 Changelog
 
+### v3.1.0 — Dezembro 2026 *(Filtro Automático de Telas Internas de Notebooks)*
+- 📱 **Detecção automática de notebooks**: Identificação via `Modelo_Sistema` contra lista configurável de 50+ famílias corporativas (Dell, Lenovo, HP, Samsung, Acer, ASUS, Vaio, Dynabook, Apple, etc.)
+- 🖥️ **Exclusão de telas embutidas**: Monitores com modelo genérico (`Desconhecido`, `Generic PNP Monitor`, `Internal`, `LCD`, etc.) + serial inválido/ausente (`0`, `N/A`, `SEM-SN-*`) são marcados como `is_monitor_interno_notebook=True` e excluídos dos KPIs e listagens por padrão
+- ✅ **Preservação de monitores externos**: Notebooks com monitor externo real (Samsung, LG, Dell, AOC, Philips, HP com modelo identificável e/ou serial válido) continuam contabilizados normalmente
+- 🔘 **Toggle na aba Monitores**: Checkbox `📱 Incluir telas internas de notebooks` (desmarcado por padrão) para visualização eventual
+- 📄 **Ficha Técnica inteligente**: Nota discreta em notebooks só com tela interna (`"Tela embutida de notebook ignorada do inventário de monitores"`), monitores externos exibidos normalmente
+- ⚙️ **Configurável via `config.py`**: Constantes `NOTEBOOK_MODEL_KEYWORDS`, `INTERNAL_DISPLAY_MODELS`, `INTERNAL_DISPLAY_SERIAL_PREFIXES` para ajustar detecção sem alterar código
+
 ### v3.0.0 — Dezembro 2026 *(Rebranding Enterprise + Setup_CPFANI v6.5.0)*
 - 🎨 **Rebranding visual completo**: Tema Enterprise Dark (`#0F1115`, `#161920`, `#2563EB`, semáforos `#10B981`/`#F59E0B`/`#EF4444`)
 - 🖥️ **Nova estrutura de abas**: Visão Geral & Estações, Monitores, Impressoras & POS, Divergências & Saúde
@@ -459,7 +470,7 @@ Projeto proprietário e confidencial. Todos os direitos reservados à **CP Fani*
 
 - **Desenvolvedor:** Alex Paulo
 - **Projeto:** Dashboard de Inventário de TI — CP Fani
-- **Versão:** 3.0.0
+- **Versão:** 3.1.0
 - **Compatibilidade:** Snapshots Setup_CPFANI v6.5.0+
 - **Última Atualização:** Dezembro 2026
 
